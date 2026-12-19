@@ -1,0 +1,522 @@
+---
+title: "Introduction to Rasch Analysis with R"
+description: "A tutorial on fitting and interpreting Rasch models in R, from item difficulty to model fit"
+author: "Jason M. Klemm"
+date: 2026-11-23
+image: rasch.jpg
+categories: [R, psychometrics, tutorial]
+bibliography: rasch.bib
+csl: nature.csl
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(psych)   # for the bfi data set
+library(rasch)
+```
+
+# Background and Theory
+
+Rasch analysis is a method for building and checking measurement scales from item responses such as test questions or survey items. Like factor analysis, it assumes that a person's responses are driven by an unobserved (latent) trait. The difference is in how the relationship is modeled and what the analysis is for:
+
+- **Factor analysis** models the *correlations* among items as linear functions of one or more factors. It is *descriptive*: we ask what structure best describes the data, and the model is adjusted until it fits.
+- **Rasch analysis** models the *probability* of each individual response as a function of only two things: how much of the trait the person has, and how much of the trait the item requires. It is *prescriptive*: the Rasch model states what the data must look like if they are to give measurement, and the analysis asks whether the data meet that standard. When items misfit, the usual response is to look at the items, not to change the model[@andrich2019].
+
+Going back to the student example from the factor analysis write-up, imagine a ten-question math quiz scored right or wrong. A student's raw score tells us how many questions they got right, but it does not tell us *how much more* math ability a score of 8 represents compared with a score of 6, and it depends entirely on which ten questions we chose. Rasch analysis converts raw scores into measures on an interval scale (the **logit** scale), places persons and items on that same scale, and checks whether the items behave in a way that justifies adding them up into a single score in the first place.
+
+The Rasch model has a few properties that set it apart from other item response theory (IRT) models:
+
+- ***Sufficiency***: A person's raw score (the sum of their item scores) contains all of the information about their location on the trait. Two people with the same raw score on the same items get the same measure, no matter which items they got right.
+- ***Specific Objectivity (Invariance)***: Comparisons between two items do not depend on which persons were used to make them, and comparisons between two persons do not depend on which items were used. This is the property that lets us call the result a measurement.
+- ***Equal Discrimination***: Every item is assumed to be equally related to the trait. Unlike the two- and three-parameter IRT models, the Rasch model has no item discrimination (slope) parameter to estimate, and this is exactly what makes the first two properties possible.
+
+## General Model Definition
+
+### Dichotomous Model
+
+The original Rasch model[@rasch1960] is for items scored $0$ or $1$ (wrong/right, disagree/agree). The probability that person $n$ gives a response of $1$ to item $i$ is:
+
+$$P(X_{ni} = 1) = \frac{\exp(\theta_n - \delta_i)}{1 + \exp(\theta_n - \delta_i)}$$
+
+or equivalently, on the log-odds (logit) scale:
+
+$$\ln\left(\frac{P(X_{ni}=1)}{P(X_{ni}=0)}\right) = \theta_n - \delta_i$$
+
+where:
+
+- $X_{ni}$ is the response of the $n$th person to the $i$th item.
+
+- $\theta_n$ is the location (ability, or amount of the trait) of the $n$th person.
+
+- $\delta_i$ is the location (difficulty) of the $i$th item.
+
+with:
+
+- $N$ as the total number of persons.
+
+- $I$ as the total number of items.
+
+- $n$ as the index of $1,\ldots,N$.
+
+- $i$ as the index of $1,\ldots,I$.
+
+The model says that the only thing that matters is the *difference* $\theta_n - \delta_i$. When a person's location equals an item's location, the probability of a $1$ is exactly $0.5$. Every one logit above the item increases the odds of a $1$ by a factor of $e \approx 2.72$. Because persons and items are on the same scale, we can say things like "this person is 1.5 logits above this item," which is not possible with raw scores.
+
+### Polytomous Models
+
+Most surveys use rating scales (e.g., a 6-point scale from "very inaccurate" to "very accurate"), so each item has more than two ordered categories. Items are scored $0, 1, \ldots, m_i$, where $m_i$ is the maximum score for item $i$. Between each pair of adjacent categories is a ***threshold*** $\tau_{ik}$, which is the location on the trait where a person is equally likely to respond in category $k-1$ or category $k$.
+
+The ***Partial Credit Model (PCM)***[@masters1982] gives the probability that person $n$ responds in category $x$ of item $i$ as:
+
+$$P(X_{ni} = x) = \frac{\exp\left(\sum_{k=0}^{x}(\theta_n - \tau_{ik})\right)}{\sum_{j=0}^{m_i}\exp\left(\sum_{k=0}^{j}(\theta_n - \tau_{ik})\right)}$$
+
+where by convention $\sum_{k=0}^{0}(\theta_n - \tau_{ik}) \equiv 0$. The item location $\delta_i$ is the mean of its thresholds, $\delta_i = \frac{1}{m_i}\sum_{k=1}^{m_i}\tau_{ik}$. In the PCM each item has its own set of thresholds.
+
+The ***Rating Scale Model (RSM)***[@andrich1978] is a more restrictive special case in which all items share the same response format and the same distances between thresholds:
+
+$$\tau_{ik} = \delta_i + \tau_k$$
+
+so only the item location $\delta_i$ changes from item to item, and the $\tau_k$ are common to all items. The RSM has fewer parameters, and because it is nested in the PCM the two can be compared with a likelihood ratio test (see the example below).
+
+### Why the Raw Score Is Sufficient
+
+The defining feature of the Rasch model can be seen with two dichotomous items. Suppose we only look at persons who got exactly one of items $i$ and $j$ correct. The probability that the correct one was item $i$ is:
+
+$$P(X_{ni} = 1 \mid X_{ni} + X_{nj} = 1) = \frac{\exp(-\delta_i)}{\exp(-\delta_i) + \exp(-\delta_j)}$$
+
+The person parameter $\theta_n$ has cancelled out completely. This means the item difficulties can be estimated without knowing anything about the persons, which is specific objectivity in action. The `rasch` package uses exactly this idea: it estimates thresholds by ***pairwise conditional maximum likelihood*** (PCML), which conditions on the total score for every pair of items so that the person parameters drop out[@mcgrane2026]. The person locations are then estimated afterward using Warm's weighted likelihood estimator (WLE)[@warm1989], which gives finite estimates even for people with a score of zero or the maximum score.
+
+### Assumptions
+
+For data to fit the Rasch model the following must hold:
+
+1.  **Unidimensionality:** A single latent trait accounts for the responses. This is the Rasch equivalent of a one-factor model.
+2.  **Local Independence:** Once a person's location is accounted for, their responses to different items are independent. Two items that are near-copies of each other, or where answering one depends on answering the other, violate this. This is the same idea as the diagonal $\boldsymbol{\Psi}$ in factor analysis.
+3.  **Monotonicity:** The probability of a higher score increases as the person's location increases.
+4.  **Invariance (No DIF):** Items work the same way for every group of persons. An item shows ***differential item functioning*** (DIF) when people from different groups (e.g., male and female) with the same location have different expected scores on it.
+5.  **Ordered Thresholds:** For polytomous items, each successive category should require more of the trait than the one before it, so the thresholds should increase: $\tau_{i1} < \tau_{i2} < \cdots < \tau_{im_i}$.
+
+## Parameters and Metrics
+
+Below are the main parameters and metrics used in a Rasch analysis and what they mean:
+
+- **Logit:** The unit of the Rasch scale, short for log-odds unit. Person and item locations are both expressed in logits. By convention the item locations are centered so that their mean is $0$.
+
+- **Item Location (**$\delta_i$): How much of the trait an item requires. Higher values are "harder" items (for a symptom scale, items that only people high on the trait endorse).
+
+- **Thresholds (**$\tau_{ik}$): The points between adjacent categories. An item with $m_i + 1$ categories has $m_i$ thresholds.
+
+- **Person Location (**$\theta_n$): A person's measure on the trait, estimated here by WLE, with a standard error that is largest at the extremes of the scale.
+
+- **Extreme Persons:** Persons with the minimum or maximum possible raw score. They have no information about where on the scale they fall beyond "below/above everything," so they are given an estimate but are left out of the fit statistics.
+
+- **Expected Score and Variance:** For each person-item pair the model gives an expected score and its variance:
+
+  - *Equation:* $E_{ni} = \sum_{k=0}^{m_i} k\,P(X_{ni}=k)$ and $V_{ni} = \sum_{k=0}^{m_i} (k - E_{ni})^2 P(X_{ni}=k)$
+
+- **Standardized Residual (**$z_{ni}$): How surprising a single response is, given the model.
+
+  - *Equation:* $z_{ni} = \frac{x_{ni} - E_{ni}}{\sqrt{V_{ni}}}$
+
+- **Outfit and Infit Mean Squares:** Averages of the squared standardized residuals for an item (or person). Outfit is an unweighted average and is sensitive to unexpected responses far from the item (e.g., a very low-trait person endorsing a hard item). Infit weights each residual by its variance, so it focuses on responses from persons near the item. Both have an expected value of $1$. Values above $1$ mean more noise than expected (*underfit*), and values below $1$ mean the responses are more predictable than expected (*overfit*). A commonly used range for acceptable mean squares is $0.5$ to $1.5$.
+
+  - *Equation:* $\text{Outfit}_i = \frac{1}{N}\sum_{n=1}^{N} z_{ni}^2$ and $\text{Infit}_i = \frac{\sum_{n} V_{ni} z_{ni}^2}{\sum_{n} V_{ni}} = \frac{\sum_{n}(x_{ni} - E_{ni})^2}{\sum_{n} V_{ni}}$
+  - The standardized versions (`infit_z`, `outfit_z`) transform the mean squares to approximate $z$-scores using the Wilson-Hilferty transformation.
+
+- **Fit Residual:** The fit statistic used in the RUMM tradition and the default in the `rasch` package. It is a standardized log transformation of the sum of squared standardized residuals for an item (or person), so that it is approximately $N(0,1)$ when the data fit. Positive values indicate underfit (the item discriminates *less* than the model expects, or the person is erratic), and negative values indicate overfit (the item discriminates *more* than expected, or the person is too predictable). A common screening range is $\pm 2.5$[@tennant2007].
+
+- **Item-Trait Chi-Square:** Persons are divided into ***class intervals*** (groups ordered by location), and for each item the observed mean score in each class interval is compared to the score the model expects. The sum over class intervals gives a chi-square for each item, and the sum over items gives a total item-trait chi-square for the scale. A significant item chi-square means the item's observed curve departs from the model curve. Like the chi-square tests in factor analysis, it becomes significant for trivial misfit in large samples.
+
+- **Person Separation Index (PSI):** The Rasch analog of reliability (Cronbach's $\alpha$). It is the proportion of the observed variance in person locations that is not measurement error. Values $\ge 0.70$ are generally needed for group-level use and $\ge 0.85$ for individual-level use[@tennant2007].
+
+  - *Equation:* $\text{PSI} = \frac{\hat{\sigma}^2_{\theta} - \overline{SE^2}}{\hat{\sigma}^2_{\theta}}$ *(where* $\hat{\sigma}^2_{\theta}$ is the variance of the person estimates and $\overline{SE^2}$ is the mean of their squared standard errors)
+
+- **Targeting:** How well the item thresholds cover the range of the persons. A well targeted scale has a person mean near the item mean of $0$. If persons sit well above or below the items, their locations are estimated with large standard errors.
+
+- **Test Information and Standard Error:** The information a scale provides at a given location is the sum of the variances $V_{ni}$ of its items at that location. The standard error of a person estimate is roughly the inverse square root of the information.
+
+  - *Equation:* $SE(\theta) \approx \frac{1}{\sqrt{I(\theta)}}$ *(where* $I(\theta) = \sum_i V_i(\theta)$)
+
+- **Yen's** $Q_3$ **(Residual Correlations):** The correlation between the standardized residuals of two items[@yen1984]. If two items are locally independent, their residuals should be uncorrelated. Because $Q_3$ is slightly negative on average even when the data fit, it is judged relative to the average. A pair that is about $0.2$ or more above the average $Q_3$ is a sign of local dependence[@christensen2017].
+
+  - *Equation:* $Q_{3,ij} = \text{cor}(z_{\cdot i}, z_{\cdot j})$ and $Q_{3,ij}^{*} = Q_{3,ij} - \overline{Q_3}$
+
+- **Dimensionality t-Test:** A principal component analysis is run on the residuals. If the data are unidimensional the residuals are noise, and there should be no pattern. Items loading positively and negatively on the first residual component are used to make two subtests, each person is measured on each subtest, and the two measures are compared with a $t$-test for each person. If more than $5\%$ of persons have significantly different measures (more precisely, if the lower end of the confidence interval for that proportion is above $5\%$), the scale is likely multidimensional[@smith2002].
+
+- **DIF Analysis of Variance:** For each item, the standardized residuals are put into a two-way ANOVA with the person factor (e.g., gender) and the class interval as the two factors. A significant main effect of the person factor is ***uniform DIF*** (one group scores consistently higher at every location), and a significant interaction is ***non-uniform DIF*** (the difference between groups changes across the trait).
+
+## Computations
+
+As with factor analysis, the estimation is iterative and we leave it to the software. The `rasch` package[@mcgrane2026] fits dichotomous, partial credit, and rating scale models with `rasch()` and provides functions for every diagnostic described above. The rest of this document focuses on running these functions and reading their output.
+
+# Examples
+
+## Rasch Analysis of the Neuroticism Items
+
+In the factor analysis write-up, the EFA of the `bfi` data set from the `psych` package recovered a clear Neuroticism factor from items N1 to N5. A factor loading tells us that an item is *correlated* with the factor, but it does not tell us whether the five items can be added up into a single score that behaves like a measurement. That is the question a Rasch analysis answers.
+
+The five Neuroticism items are:
+
+| Item | Content                   |
+|:----:|:--------------------------|
+|  N1  | Get angry easily          |
+|  N2  | Get irritated easily      |
+|  N3  | Have frequent mood swings |
+|  N4  | Often feel blue           |
+|  N5  | Panic easily              |
+
+All five are worded in the same direction (higher = more neurotic), so none need to be reverse scored. Each is rated on a 6-point scale from $1$ ("very inaccurate") to $6$ ("very accurate"). The `rasch()` function expects categories to start at $0$, so we subtract $1$ to get scores from $0$ to $5$. We also keep `gender` as a person factor so we can test for DIF later.
+
+```{r}
+n_items <- paste0("N", 1:5)
+
+# Build a wide data frame: one row per person, one column per item
+neuro <- data.frame(
+  id     = sprintf("P%04d", seq_len(nrow(bfi))),
+  gender = factor(bfi$gender, levels = c(1, 2), labels = c("male", "female")),
+  bfi[, n_items] - 1   # rescore 1-6 to 0-5
+)
+
+head(neuro)
+
+# Category frequencies for each item (NA = missing)
+sapply(neuro[, n_items], function(x) table(factor(x, levels = 0:5), useNA = "always"))
+```
+
+#### Reading the output
+
+- **`head(neuro)`:** The first six rows of the data, showing the format `rasch()` expects: an ID column, any person factors, and one column per item.
+- **Category frequency table:** The number of people who chose each category ($0$ to $5$) for each item, with the last row (`<NA>`) giving missing responses. This is worth checking before fitting, since categories that almost nobody uses lead to poorly estimated thresholds. Missing values are fine; the pairwise estimation just skips them.
+
+### Fitting the Model
+
+We fit the partial credit model, which lets each item have its own thresholds. The `id` argument names the person ID column, `factors` names the person factor(s) to use for DIF, and `items` names the item columns.
+
+```{r}
+fit <- rasch(neuro, model = "PCM", id = "id", factors = "gender", items = n_items)
+
+fit
+```
+
+#### Reading the output
+
+The printed fit object is an overall summary of the analysis.
+
+- **Model, items, persons:** The model fitted (PCM), the number of items, and the number of persons used.
+- **Estimation:** The estimation method (pairwise conditional maximum likelihood) and how many iterations it took to converge. If the model did not converge, the standard errors, PSI, and p-values are set to `NA` and should not be interpreted.
+- **PSI:** The Person Separation Index (see Parameters and Metrics). The value *excluding extremes* recomputes it without persons at the minimum or maximum score, whose large standard errors can pull the PSI down.
+- **Item separation index:** The same idea applied to items: how reliably the items are spread out along the scale. With a large sample this is almost always close to $1$.
+- **Cronbach's alpha:** Included for comparison with classical test theory.
+- **Separation quality:** A verbal label for the PSI.
+- **Total item-trait chi-square:** The sum of the item chi-squares, its degrees of freedom (number of items times the number of class intervals minus one), and the p-value. A significant result means that at least some items depart from the model across the trait.
+
+The overall PSI is `r round(fit$psi$PSI, 3)`. By the guidelines above, this is `r ifelse(fit$psi$PSI >= 0.85, "high enough for individual-level use", ifelse(fit$psi$PSI >= 0.70, "adequate for comparing groups but below the 0.85 suggested for individual decisions", "below the 0.70 needed even for group comparisons"))`. Five items is a short scale, so a modest PSI is not surprising.
+
+The same summaries are also available as tidy tables, which are easier to put into a report:
+
+```{r}
+fit_summary_table(fit)
+targeting_table(fit)
+```
+
+`fit_summary_table()` returns the test-of-fit summary as a two-column data frame (`statistic`, `value`), and `targeting_table()` does the same for targeting and reliability.
+
+### Comparing the PCM and RSM
+
+All five items share the same 6-point response format, so it is reasonable to ask whether the simpler rating scale model (same threshold spacing for every item) would be enough. `lr_test()` compares the two with a likelihood ratio test.
+
+```{r}
+lr <- lr_test(fit)
+lr
+```
+
+#### Reading the output
+
+- **`chisq`, `df`, `p`:** The likelihood ratio statistic for the RSM versus the PCM, its degrees of freedom (the number of extra threshold parameters in the PCM), and the p-value. A significant result means the items do *not* share a common threshold structure, so the PCM is preferred.
+- **`chisq_adj`, `p_adj`, `lambda`:** Because the estimates come from a *pairwise* likelihood (each item pair is counted many times), the ordinary chi-square is too large. These are the statistic and p-value after rescaling by the correction factor `lambda`, and they are the ones to report.
+- **Log-likelihoods:** The (pairwise) log-likelihoods of the two models.
+
+The adjusted test gives $p$ = `r signif(lr$p_adj, 3)`. `r ifelse(lr$p_adj < 0.05, "The items have significantly different threshold structures, so we keep the PCM.", "There is no evidence that the threshold structure differs across items, so the RSM would also be defensible. We keep the PCM here because it is the more general model and lets us look at each item's thresholds.")` With $2800$ people, even small differences in threshold spacing will be significant, so this decision should also consider whether the differences are large enough to matter.
+
+### Item Fit
+
+The item table is stored in `fit$items`. We show the most useful columns, rounded:
+
+```{r}
+item_cols <- c("item", "location", "se", "fit_resid", "infit_ms", "outfit_ms",
+               "chisq", "df", "p_adj")
+item_tab <- fit$items[, item_cols]
+num <- sapply(item_tab, is.numeric)
+item_tab[num] <- round(item_tab[num], 3)
+item_tab
+```
+
+#### Reading the output
+
+| Column | Meaning |
+|:---|:---|
+| **item** | The item name. |
+| **location** | The item location $\delta_i$ in logits (the mean of its thresholds). Item locations are centered so they average $0$. Higher values are items that people need more Neuroticism to endorse. |
+| **se** | The standard error of the location. |
+| **fit_resid** | The fit residual. Values outside $\pm 2.5$ are flagged for review. Positive = underfit (noisy, discriminates less than expected); negative = overfit (discriminates more than expected, often because the item is redundant with others). |
+| **infit_ms, outfit_ms** | The infit and outfit mean squares (expected value $1$). |
+| **chisq, df** | The item-trait chi-square across class intervals and its degrees of freedom. |
+| **p_adj** | The p-value for the chi-square, adjusted for testing several items with Holm's method. |
+
+The full `fit$items` table has a few more columns: `max` (the maximum score), `disc` (a post-hoc estimate of the item's slope, where values above $1$ mean the item discriminates more than the model assumes), `df_fit` (the degrees of freedom used for the fit residual), `natural_resid` (the unstandardized version of the fit residual), `infit_z` and `outfit_z` (the standardized mean squares), `p` and `p_bonf` (the unadjusted and Bonferroni-adjusted chi-square p-values), and `F_anova`, `p_anova`, `p_anova_adj`, `p_anova_bonf` (an ANOVA version of the item-trait test).
+
+```{r}
+plot_item_map(fit)
+```
+
+The item map plots each item's location (x-axis) against its fit residual (y-axis), with the $\pm 2.5$ band drawn in. Items outside the band are the ones to look at.
+
+`r sum(abs(fit$items$fit_resid) > 2.5, na.rm = TRUE)` of the five items have a fit residual outside $\pm 2.5$, and the item with the largest absolute fit residual is **`r fit$items$item[which.max(abs(fit$items$fit_resid))]`** (`r round(fit$items$fit_resid[which.max(abs(fit$items$fit_resid))], 2)`). The infit mean squares range from `r round(min(fit$items$infit_ms), 2)` to `r round(max(fit$items$infit_ms), 2)` and the outfit mean squares from `r round(min(fit$items$outfit_ms), 2)` to `r round(max(fit$items$outfit_ms), 2)`. Recall from the EFA that N4 ("Often feel blue") had a cross-loading on Extraversion, so it is a natural candidate for misfit here.
+
+Keep in mind that with $2800$ persons, the fit residuals and chi-squares have a great deal of power. An item can be flagged for a departure that is real but too small to matter. A good way to judge whether misfit is meaningful is to look at the item's characteristic curve.
+
+### Item Characteristic Curves
+
+The item characteristic curve (ICC) plots the item's expected score against person location (the model curve) together with the observed mean score in each class interval (the points). If the item fits, the points should fall close to the curve.
+
+```{r}
+worst_item <- fit$items$item[which.max(abs(fit$items$fit_resid))]
+
+plot_icc(fit, worst_item)
+```
+
+How to read the ICC:
+
+- **Points above the curve at the low end and below it at the high end** (the observed curve is *flatter* than the model): the item discriminates less than expected, which matches a positive fit residual.
+- **Points below the curve at the low end and above it at the high end** (the observed curve is *steeper*): the item discriminates more than expected, which matches a negative fit residual.
+
+`chisq_detail()` gives the numbers behind the chi-square for this item, one row per class interval:
+
+```{r}
+chisq_detail(fit, worst_item)
+```
+
+The output lists the item and its location, then a table of class intervals with the number of persons, the mean location, and the observed and expected mean scores in each interval. The intervals contributing most to the chi-square are those where observed and expected differ the most.
+
+### Bootstrap Item and Person Fit
+
+Because the usual chi-square and fit residual p-values are only approximate, the `rasch` package can also compute *calibrated* p-values with a parametric bootstrap: it simulates many data sets from the fitted model (keeping each person's raw score and missing data pattern), refits the model to each, and compares the observed fit statistics to the simulated ones. This chunk can take a few minutes with $2800$ people, so it is cached. The package author recommends at least $999$ replicates for a final analysis; we use fewer here to keep the knit time reasonable.
+
+```{r, cache = TRUE}
+boot <- fit_bootstrap(fit, B = 199, seed = 5623)
+
+boot_cols <- c("item", "chisq", "chisq_p_boot_adj", "fit_resid", "fit_resid_p_boot_adj")
+boot$items[order(boot$items$chisq_p_boot_adj), boot_cols]
+```
+
+#### Reading the output
+
+- **chisq, fit_resid:** The same observed statistics as in `fit$items`.
+- **chisq_p_boot_adj, fit_resid_p_boot_adj:** The bootstrap p-values, adjusted for the number of items. These answer the question "is this item's misfit larger than we would see in data that truly fit the Rasch model, at this sample size?" and are more trustworthy than the asymptotic p-values.
+
+The bootstrap object also stores `boot$persons` (the same idea for each person) and `boot$total`. When reporting a bootstrap, also report the number of replicates actually used and how many failed to converge, which are stored in the object.
+
+### Thresholds and Category Functioning
+
+With six response categories, each item has five thresholds. The threshold map shows all of them on the logit scale.
+
+```{r}
+plot_threshold_map(fit)
+```
+
+Each row is an item and each marker is a threshold. The thresholds for an item should increase from left to right ($\tau_1 < \tau_2 < \cdots < \tau_5$). If two thresholds are out of order (***disordered***), the category between them is never the most likely response at any location, which means respondents are not using that category the way the scale intends.
+
+The category characteristic curves (CCC) show this in more detail for a single item. Each curve is the probability of responding in one category across the trait, and with `observed = TRUE` the observed category proportions are added as points.
+
+```{r}
+plot_ccc(fit, "N1", observed = TRUE)
+```
+
+In a well-functioning item, each category has a region of the trait where its curve is the highest, and the curves peak in order from $0$ to $5$. The points where adjacent curves cross are the thresholds. Disordering by itself is not a reason to collapse categories; the package documentation suggests first checking whether the observed proportions follow the model curves and whether the category is used at all. The `plot_catfreq()` function shows the raw category frequencies for an item if you want to check that.
+
+### Person Fit
+
+Persons can misfit just as items can. A person with a large positive fit residual gave an erratic pattern (for example, strongly endorsing the "hardest" items while rejecting the "easiest" ones), which may mean careless responding or that the scale does not work for them. A large negative fit residual means the pattern was more predictable than the model expects (e.g., always picking the same category).
+
+```{r}
+person_order <- order(abs(fit$person$fit_resid), decreasing = TRUE, na.last = TRUE)
+head(fit$person[person_order, c("id", "gender", "raw", "theta", "se", "fit_resid")], 6)
+
+plot_person_fit(fit)
+```
+
+#### Reading the output
+
+| Column | Meaning |
+|:---|:---|
+| **id, gender** | The person ID and their person factor(s). |
+| **raw** | The raw score (sum of item scores). With five items scored $0$ to $5$, raw scores run from $0$ to $25$. |
+| **theta** | The person location in logits (Warm's WLE). |
+| **se** | The standard error of theta. It is smallest in the middle of the scale and largest at the extremes. |
+| **fit_resid** | The person fit residual. Persons with a minimum or maximum raw score (extremes) have no fit residual (`NA`). |
+
+The plot shows each person's location against their fit residual, with the $\pm 2.5$ band. About `r round(100 * mean(abs(fit$person$fit_resid) > 2.5, na.rm = TRUE), 1)`% of persons fall outside the band. If the data fit the model, only around $1\%$ would be expected to fall outside $\pm 2.5$ by chance, so a much larger percentage would suggest a group of people for whom the scale is not working.
+
+### Targeting
+
+Targeting compares where the persons are to where the items are.
+
+```{r}
+fit$targeting
+
+plot_pimap(fit, information = TRUE)
+```
+
+#### Reading the output
+
+- **`person_mean`, `person_sd`:** The mean and standard deviation of person locations. Since the item mean is fixed at $0$, the person mean tells us directly whether the scale is too "hard" (person mean below $0$) or too "easy" (above $0$) for this sample.
+- **`person_mean_noext`:** The person mean with extreme persons removed.
+- **`item_mean`:** Always $0$ by convention.
+- **`threshold_range`:** The lowest and highest thresholds. The scale can only measure precisely within this range.
+- **`prop_below`, `prop_above`:** The proportion of persons located below the lowest threshold or above the highest one.
+- **Person-item map:** The top half is a histogram of person locations and the bottom half is a histogram of item thresholds, on the same logit scale. With `information = TRUE` the test information curve is added, showing where on the scale the items measure most precisely.
+
+The person mean is `r round(fit$targeting$person_mean, 2)` logits (SD = `r round(fit$targeting$person_sd, 2)`), so on average the sample sits `r ifelse(fit$targeting$person_mean < 0, "below", "above")` the center of the items. For a symptom-like scale in a general population sample we would usually expect a negative person mean: most people report fairly low levels of Neuroticism, so the items are best at telling apart people at the higher end. About `r round(100 * fit$targeting$prop_below, 1)`% of persons fall below the lowest threshold and `r round(100 * fit$targeting$prop_above, 1)`% above the highest, and these people are measured with the least precision.
+
+The Wright map shows the same information vertically, with persons on one side and item thresholds on the other:
+
+```{r, fig.height = 7}
+plot_wright(fit)
+```
+
+### Local Dependence
+
+Local dependence is checked with Yen's $Q_3$, the correlations between item residuals.
+
+```{r}
+q3 <- residual_correlations(fit)
+q3$average
+head(q3$pairs[, c("item_a", "item_b", "q3", "q3_star")], 5)
+
+plot_resid_cor(fit)
+```
+
+#### Reading the output
+
+- **`q3$average`:** The average off-diagonal $Q_3$. It is slightly negative even for perfectly fitting data, because the residuals of each person are constrained by their raw score.
+- **`q3$pairs`:** One row per item pair, sorted from largest to smallest $Q_3$. `q3` is the raw residual correlation and `q3_star` is $Q_3$ minus the average.
+- **Heatmap:** The `q3_star` values for every pair. Darker cells are pairs whose residuals are more correlated than average.
+
+The largest residual correlation is between **`r q3$pairs$item_a[1]`** and **`r q3$pairs$item_b[1]`** with $Q_3^*$ = `r round(q3$pairs$q3_star[1], 3)`, which is `r ifelse(q3$pairs$q3_star[1] >= 0.2, "above", "below")` the guideline of $0.2$ above the average. Looking at the item content, N1 ("Get angry easily") and N2 ("Get irritated easily") ask about almost the same thing, so dependence between them would not be surprising. This is the same pattern that would show up as a correlated error in a CFA.
+
+### Differential Item Functioning
+
+Finally we test whether the items work the same way for men and women.
+
+```{r}
+dif <- dif_anova(fit, sizes = TRUE)
+
+dif_cols <- c("item", "term", "F_uniform", "p_uniform_adj", "eta2_uniform",
+              "F_nonuniform", "p_nonuniform_adj", "eta2_nonuniform")
+dif$summary[, dif_cols]
+```
+
+#### Reading the output
+
+| Column | Meaning |
+|:---|:---|
+| **item, term** | The item and the person factor being tested. |
+| **F_uniform, p_uniform_adj** | The $F$-test for the main effect of gender (uniform DIF) and its Holm-adjusted p-value. |
+| **eta2_uniform** | The effect size (eta-squared) for uniform DIF: the proportion of residual variance explained by gender. |
+| **F_nonuniform, p_nonuniform_adj, eta2_nonuniform** | The same for the gender by class interval interaction (non-uniform DIF). |
+
+`dif$summary` also contains the logical columns `uniform_DIF` and `nonuniform_DIF`, which flag significant results. `r sum(dif$summary$uniform_DIF | dif$summary$nonuniform_DIF, na.rm = TRUE)` of the five items are flagged for DIF by gender. As with the other tests, a large sample makes small effects significant, so it is important to look at the effect sizes and at the ICCs by group before acting on a flag. Plotting the ICC separately for each group shows what the DIF looks like:
+
+```{r}
+dif_item <- dif$summary$item[which.max(dif$summary$eta2_uniform)]
+
+plot_icc(fit, dif_item, group = "gender")
+```
+
+This is the item with the largest uniform DIF effect size. If the item has uniform DIF, the two groups' observed points will sit on parallel but shifted curves: at the same level of Neuroticism, one gender gives systematically higher scores on this item. If the DIF is large enough to matter, the usual fix is to ***split*** the item into one version per group (each with its own location) using `split_items()` or `resolve_dif()`, so that the remaining items keep the scale invariant.
+
+### Summary
+
+Putting the pieces together for the Neuroticism scale:
+
+- **Reliability:** PSI = `r round(fit$psi$PSI, 2)`.
+- **Item fit:** `r sum(abs(fit$items$fit_resid) > 2.5, na.rm = TRUE)` of 5 items outside $\pm 2.5$; largest misfit for `r worst_item`.
+- **Targeting:** Person mean = `r round(fit$targeting$person_mean, 2)` logits.
+- **Local dependence:** Largest $Q_3^*$ = `r round(q3$pairs$q3_star[1], 2)` (`r q3$pairs$item_a[1]`, `r q3$pairs$item_b[1]`).
+- **DIF:** `r sum(dif$summary$uniform_DIF | dif$summary$nonuniform_DIF, na.rm = TRUE)` items flagged by gender.
+
+A key difference from the factor analysis is that we have now checked the scale at the level of individual items, categories, and persons, not just at the level of correlations. A scale that passes these checks can be scored by simple summation, and the raw score-to-logit conversion (`score_table(fit)`) can be used to report interval-level measures.
+
+## Checking Unidimensionality: Combining Two Traits
+
+We did not run a dimensionality test on the Neuroticism items above. With only five items, each subtest made from the residual PCA would have just two or three items, which is too few score points to compare persons reliably (the package warns when a subtest has fewer than $15$ score points). Instead, we use this test to show what happens when the unidimensionality assumption is clearly broken.
+
+We combine the five Neuroticism items with the five Extraversion items and fit a single Rasch model to all ten, as if they measured one trait. From the EFA we know that these are two distinct (though correlated) factors. Neuroticism and Extraversion are *negatively* correlated, so to put the items in the same direction we score Extraversion as ***introversion*** (higher = more introverted). E1 ("Don't talk a lot") and E2 ("Find it difficult to approach others") are already worded that way, so we reverse score E3, E4, and E5.
+
+Note that in the EFA, reverse-keyed items were simply allowed to have negative loadings. In a Rasch analysis this is not possible, because the model has no item slope that could be negative: every item has to be scored so that a higher score means more of the trait.
+
+```{r}
+e_items <- paste0("E", 1:5)
+
+ne <- data.frame(
+  id = sprintf("P%04d", seq_len(nrow(bfi))),
+  bfi[, c(n_items, e_items)] - 1
+)
+
+# Reverse score the positively worded Extraversion items (0-5 becomes 5-0)
+ne[, c("E3", "E4", "E5")] <- 5 - ne[, c("E3", "E4", "E5")]
+
+fit_ne <- rasch(ne, model = "PCM", id = "id", items = c(n_items, e_items))
+fit_ne
+```
+
+The overall summary may not look alarming: with ten items instead of five, the PSI could even be higher than for the Neuroticism items alone (`r round(fit_ne$psi$PSI, 2)` versus `r round(fit$psi$PSI, 2)`). This is a good reminder that high reliability does not mean a scale is unidimensional.
+
+### Residual Principal Components
+
+If there is a second dimension, it will show up as structure in the residuals. The residual scree plot is the Rasch counterpart of the parallel analysis we used in the EFA.
+
+```{r}
+scree_ne <- plot_scree(fit_ne, seed = 5623)
+
+plot_pca(fit_ne)
+```
+
+#### Reading the output
+
+- **Scree plot:** The eigenvalues of the residual correlation matrix, against a band of eigenvalues from data simulated from the fitted (unidimensional) model. Components above the band (shown in red) contain more structure than the Rasch model allows. Unlike the first scree plot in the EFA, we are looking at what is *left over* after the Rasch dimension is removed, so for unidimensional data every eigenvalue should fall inside the band.
+- **Returned table (`scree_ne`):** The eigenvalues with raw and adjusted simulation p-values.
+- **PCA loadings plot:** Each item's loading on the first residual component. If the first residual component is a second trait, the items will split into two groups with opposite signs.
+
+We expect the first residual component to separate the N items from the E items, so the loadings plot should show one set positive and the other negative.
+
+### The t-Test Procedure
+
+`dimensionality_test()` carries out Smith's procedure: it uses the items with positive and negative loadings on the first residual component to make two subtests, measures each person on each subtest, and counts the proportion of persons whose two measures are significantly different. Setting `B` greater than $0$ also gives a bootstrap p-value from data simulated under the unidimensional model.
+
+```{r, cache = TRUE}
+dim_ne <- dimensionality_test(fit_ne, B = 99, seed = 5623)
+dim_ne
+```
+
+#### Reading the output
+
+- **Proportion of significant tests and its Clopper-Pearson interval:** The percentage of persons whose two subtest measures differ significantly, with an exact binomial $95\%$ confidence interval. If the scale is unidimensional, this should be about $5\%$ (the Type I error rate). If the lower bound of the interval is above $5\%$, the scale is likely multidimensional.
+- **`multidimensional`, `binomial_multidimensional`:** Logical flags for whether the test concludes the scale is multidimensional.
+- **`caution`:** A warning when one of the subtests has too few score points for the comparison to be reliable.
+- **`subset_mean_difference`:** The average difference between the two subtest measures.
+- **`p_boot`:** The bootstrap p-value (when `B > 0`), which compares the observed proportion of significant tests to the proportions in data simulated from the unidimensional model.
+
+The test concludes the ten items are `r ifelse(isTRUE(dim_ne$multidimensional), "**multidimensional**", "not clearly multidimensional")`. `r ifelse(isTRUE(dim_ne$multidimensional), "This is what we expected: two correlated traits added together do not form a single Rasch scale, even though they are correlated and the PSI is high.", "Check the subtest split in the PCA loadings plot; if it does not separate N from E items, the automatic split may not be targeting the second trait, and the items_positive and items_negative arguments can be used to specify the subtests directly.")` If you want to name the subtests yourself rather than let the residual PCA choose them, use the `items_positive` and `items_negative` arguments, for example `dimensionality_test(fit_ne, items_positive = n_items, items_negative = e_items)`.
+
+The lesson parallels the EFA: the factors were correlated ($\boldsymbol{\Phi}$ had non-zero off-diagonal elements), but correlated is not the same as unidimensional. Each trait should be scaled on its own.
+
+# Appendix
+
+The `rasch` package also includes a point-and-click interface (`run_app()`) and functions to export a full report (`report_html()`), which are useful for checking results against the code in this document.
+
+# References

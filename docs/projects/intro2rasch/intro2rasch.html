@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Jason M. Klemm">
+<meta name="dcterms.date" content="2026-11-23">
+<meta name="description" content="A tutorial on fitting and interpreting Rasch models in R, from item difficulty to model fit">
+
+<title>Introduction to Rasch Analysis with R – Jason M. Klemm</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-c23b89d860063181c4cd0a26f2db823e.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Jason M. Klemm</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../resume.html"> 
+<span class="menu-text">Resume</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../projects.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../coursework.html"> 
+<span class="menu-text">Coursework</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jmklemm25"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#background-and-theory" id="toc-background-and-theory" class="nav-link active" data-scroll-target="#background-and-theory">Background and Theory</a>
+  <ul class="collapse">
+  <li><a href="#general-model-definition" id="toc-general-model-definition" class="nav-link" data-scroll-target="#general-model-definition">General Model Definition</a>
+  <ul class="collapse">
+  <li><a href="#dichotomous-model" id="toc-dichotomous-model" class="nav-link" data-scroll-target="#dichotomous-model">Dichotomous Model</a></li>
+  <li><a href="#polytomous-models" id="toc-polytomous-models" class="nav-link" data-scroll-target="#polytomous-models">Polytomous Models</a></li>
+  <li><a href="#why-the-raw-score-is-sufficient" id="toc-why-the-raw-score-is-sufficient" class="nav-link" data-scroll-target="#why-the-raw-score-is-sufficient">Why the Raw Score Is Sufficient</a></li>
+  <li><a href="#assumptions" id="toc-assumptions" class="nav-link" data-scroll-target="#assumptions">Assumptions</a></li>
+  </ul></li>
+  <li><a href="#parameters-and-metrics" id="toc-parameters-and-metrics" class="nav-link" data-scroll-target="#parameters-and-metrics">Parameters and Metrics</a></li>
+  <li><a href="#computations" id="toc-computations" class="nav-link" data-scroll-target="#computations">Computations</a></li>
+  </ul></li>
+  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a>
+  <ul class="collapse">
+  <li><a href="#rasch-analysis-of-the-neuroticism-items" id="toc-rasch-analysis-of-the-neuroticism-items" class="nav-link" data-scroll-target="#rasch-analysis-of-the-neuroticism-items">Rasch Analysis of the Neuroticism Items</a>
+  <ul class="collapse">
+  <li><a href="#fitting-the-model" id="toc-fitting-the-model" class="nav-link" data-scroll-target="#fitting-the-model">Fitting the Model</a></li>
+  <li><a href="#comparing-the-pcm-and-rsm" id="toc-comparing-the-pcm-and-rsm" class="nav-link" data-scroll-target="#comparing-the-pcm-and-rsm">Comparing the PCM and RSM</a></li>
+  <li><a href="#item-fit" id="toc-item-fit" class="nav-link" data-scroll-target="#item-fit">Item Fit</a></li>
+  <li><a href="#item-characteristic-curves" id="toc-item-characteristic-curves" class="nav-link" data-scroll-target="#item-characteristic-curves">Item Characteristic Curves</a></li>
+  <li><a href="#bootstrap-item-and-person-fit" id="toc-bootstrap-item-and-person-fit" class="nav-link" data-scroll-target="#bootstrap-item-and-person-fit">Bootstrap Item and Person Fit</a></li>
+  <li><a href="#thresholds-and-category-functioning" id="toc-thresholds-and-category-functioning" class="nav-link" data-scroll-target="#thresholds-and-category-functioning">Thresholds and Category Functioning</a></li>
+  <li><a href="#person-fit" id="toc-person-fit" class="nav-link" data-scroll-target="#person-fit">Person Fit</a></li>
+  <li><a href="#targeting" id="toc-targeting" class="nav-link" data-scroll-target="#targeting">Targeting</a></li>
+  <li><a href="#local-dependence" id="toc-local-dependence" class="nav-link" data-scroll-target="#local-dependence">Local Dependence</a></li>
+  <li><a href="#differential-item-functioning" id="toc-differential-item-functioning" class="nav-link" data-scroll-target="#differential-item-functioning">Differential Item Functioning</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  </ul></li>
+  <li><a href="#checking-unidimensionality-combining-two-traits" id="toc-checking-unidimensionality-combining-two-traits" class="nav-link" data-scroll-target="#checking-unidimensionality-combining-two-traits">Checking Unidimensionality: Combining Two Traits</a>
+  <ul class="collapse">
+  <li><a href="#residual-principal-components" id="toc-residual-principal-components" class="nav-link" data-scroll-target="#residual-principal-components">Residual Principal Components</a></li>
+  <li><a href="#the-t-test-procedure" id="toc-the-t-test-procedure" class="nav-link" data-scroll-target="#the-t-test-procedure">The t-Test Procedure</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix">Appendix</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Introduction to Rasch Analysis with R</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">R</div>
+    <div class="quarto-category">psychometrics</div>
+    <div class="quarto-category">tutorial</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    A tutorial on fitting and interpreting Rasch models in R, from item difficulty to model fit
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Jason M. Klemm </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 23, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="background-and-theory" class="level1">
+<h1>Background and Theory</h1>
+<p>Rasch analysis is a method for building and checking measurement scales from item responses such as test questions or survey items. Like factor analysis, it assumes that a person’s responses are driven by an unobserved (latent) trait. The difference is in how the relationship is modeled and what the analysis is for:</p>
+<ul>
+<li><strong>Factor analysis</strong> models the <em>correlations</em> among items as linear functions of one or more factors. It is <em>descriptive</em>: we ask what structure best describes the data, and the model is adjusted until it fits.</li>
+<li><strong>Rasch analysis</strong> models the <em>probability</em> of each individual response as a function of only two things: how much of the trait the person has, and how much of the trait the item requires. It is <em>prescriptive</em>: the Rasch model states what the data must look like if they are to give measurement, and the analysis asks whether the data meet that standard. When items misfit, the usual response is to look at the items, not to change the model<span class="citation" data-cites="andrich2019"><sup><a href="#ref-andrich2019" role="doc-biblioref">1</a></sup></span>.</li>
+</ul>
+<p>Going back to the student example from the factor analysis write-up, imagine a ten-question math quiz scored right or wrong. A student’s raw score tells us how many questions they got right, but it does not tell us <em>how much more</em> math ability a score of 8 represents compared with a score of 6, and it depends entirely on which ten questions we chose. Rasch analysis converts raw scores into measures on an interval scale (the <strong>logit</strong> scale), places persons and items on that same scale, and checks whether the items behave in a way that justifies adding them up into a single score in the first place.</p>
+<p>The Rasch model has a few properties that set it apart from other item response theory (IRT) models:</p>
+<ul>
+<li><strong><em>Sufficiency</em></strong>: A person’s raw score (the sum of their item scores) contains all of the information about their location on the trait. Two people with the same raw score on the same items get the same measure, no matter which items they got right.</li>
+<li><strong><em>Specific Objectivity (Invariance)</em></strong>: Comparisons between two items do not depend on which persons were used to make them, and comparisons between two persons do not depend on which items were used. This is the property that lets us call the result a measurement.</li>
+<li><strong><em>Equal Discrimination</em></strong>: Every item is assumed to be equally related to the trait. Unlike the two- and three-parameter IRT models, the Rasch model has no item discrimination (slope) parameter to estimate, and this is exactly what makes the first two properties possible.</li>
+</ul>
+<section id="general-model-definition" class="level2">
+<h2 class="anchored" data-anchor-id="general-model-definition">General Model Definition</h2>
+<section id="dichotomous-model" class="level3">
+<h3 class="anchored" data-anchor-id="dichotomous-model">Dichotomous Model</h3>
+<p>The original Rasch model<span class="citation" data-cites="rasch1960"><sup><a href="#ref-rasch1960" role="doc-biblioref">2</a></sup></span> is for items scored <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span> (wrong/right, disagree/agree). The probability that person <span class="math inline">\(n\)</span> gives a response of <span class="math inline">\(1\)</span> to item <span class="math inline">\(i\)</span> is:</p>
+<p><span class="math display">\[P(X_{ni} = 1) = \frac{\exp(\theta_n - \delta_i)}{1 + \exp(\theta_n - \delta_i)}\]</span></p>
+<p>or equivalently, on the log-odds (logit) scale:</p>
+<p><span class="math display">\[\ln\left(\frac{P(X_{ni}=1)}{P(X_{ni}=0)}\right) = \theta_n - \delta_i\]</span></p>
+<p>where:</p>
+<ul>
+<li><p><span class="math inline">\(X_{ni}\)</span> is the response of the <span class="math inline">\(n\)</span>th person to the <span class="math inline">\(i\)</span>th item.</p></li>
+<li><p><span class="math inline">\(\theta_n\)</span> is the location (ability, or amount of the trait) of the <span class="math inline">\(n\)</span>th person.</p></li>
+<li><p><span class="math inline">\(\delta_i\)</span> is the location (difficulty) of the <span class="math inline">\(i\)</span>th item.</p></li>
+</ul>
+<p>with:</p>
+<ul>
+<li><p><span class="math inline">\(N\)</span> as the total number of persons.</p></li>
+<li><p><span class="math inline">\(I\)</span> as the total number of items.</p></li>
+<li><p><span class="math inline">\(n\)</span> as the index of <span class="math inline">\(1,\ldots,N\)</span>.</p></li>
+<li><p><span class="math inline">\(i\)</span> as the index of <span class="math inline">\(1,\ldots,I\)</span>.</p></li>
+</ul>
+<p>The model says that the only thing that matters is the <em>difference</em> <span class="math inline">\(\theta_n - \delta_i\)</span>. When a person’s location equals an item’s location, the probability of a <span class="math inline">\(1\)</span> is exactly <span class="math inline">\(0.5\)</span>. Every one logit above the item increases the odds of a <span class="math inline">\(1\)</span> by a factor of <span class="math inline">\(e \approx 2.72\)</span>. Because persons and items are on the same scale, we can say things like “this person is 1.5 logits above this item,” which is not possible with raw scores.</p>
+</section>
+<section id="polytomous-models" class="level3">
+<h3 class="anchored" data-anchor-id="polytomous-models">Polytomous Models</h3>
+<p>Most surveys use rating scales (e.g., a 6-point scale from “very inaccurate” to “very accurate”), so each item has more than two ordered categories. Items are scored <span class="math inline">\(0, 1, \ldots, m_i\)</span>, where <span class="math inline">\(m_i\)</span> is the maximum score for item <span class="math inline">\(i\)</span>. Between each pair of adjacent categories is a <strong><em>threshold</em></strong> <span class="math inline">\(\tau_{ik}\)</span>, which is the location on the trait where a person is equally likely to respond in category <span class="math inline">\(k-1\)</span> or category <span class="math inline">\(k\)</span>.</p>
+<p>The <strong><em>Partial Credit Model (PCM)</em></strong><span class="citation" data-cites="masters1982"><sup><a href="#ref-masters1982" role="doc-biblioref">3</a></sup></span> gives the probability that person <span class="math inline">\(n\)</span> responds in category <span class="math inline">\(x\)</span> of item <span class="math inline">\(i\)</span> as:</p>
+<p><span class="math display">\[P(X_{ni} = x) = \frac{\exp\left(\sum_{k=0}^{x}(\theta_n - \tau_{ik})\right)}{\sum_{j=0}^{m_i}\exp\left(\sum_{k=0}^{j}(\theta_n - \tau_{ik})\right)}\]</span></p>
+<p>where by convention <span class="math inline">\(\sum_{k=0}^{0}(\theta_n - \tau_{ik}) \equiv 0\)</span>. The item location <span class="math inline">\(\delta_i\)</span> is the mean of its thresholds, <span class="math inline">\(\delta_i = \frac{1}{m_i}\sum_{k=1}^{m_i}\tau_{ik}\)</span>. In the PCM each item has its own set of thresholds.</p>
+<p>The <strong><em>Rating Scale Model (RSM)</em></strong><span class="citation" data-cites="andrich1978"><sup><a href="#ref-andrich1978" role="doc-biblioref">4</a></sup></span> is a more restrictive special case in which all items share the same response format and the same distances between thresholds:</p>
+<p><span class="math display">\[\tau_{ik} = \delta_i + \tau_k\]</span></p>
+<p>so only the item location <span class="math inline">\(\delta_i\)</span> changes from item to item, and the <span class="math inline">\(\tau_k\)</span> are common to all items. The RSM has fewer parameters, and because it is nested in the PCM the two can be compared with a likelihood ratio test (see the example below).</p>
+</section>
+<section id="why-the-raw-score-is-sufficient" class="level3">
+<h3 class="anchored" data-anchor-id="why-the-raw-score-is-sufficient">Why the Raw Score Is Sufficient</h3>
+<p>The defining feature of the Rasch model can be seen with two dichotomous items. Suppose we only look at persons who got exactly one of items <span class="math inline">\(i\)</span> and <span class="math inline">\(j\)</span> correct. The probability that the correct one was item <span class="math inline">\(i\)</span> is:</p>
+<p><span class="math display">\[P(X_{ni} = 1 \mid X_{ni} + X_{nj} = 1) = \frac{\exp(-\delta_i)}{\exp(-\delta_i) + \exp(-\delta_j)}\]</span></p>
+<p>The person parameter <span class="math inline">\(\theta_n\)</span> has cancelled out completely. This means the item difficulties can be estimated without knowing anything about the persons, which is specific objectivity in action. The <code>rasch</code> package uses exactly this idea: it estimates thresholds by <strong><em>pairwise conditional maximum likelihood</em></strong> (PCML), which conditions on the total score for every pair of items so that the person parameters drop out<span class="citation" data-cites="mcgrane2026"><sup><a href="#ref-mcgrane2026" role="doc-biblioref">5</a></sup></span>. The person locations are then estimated afterward using Warm’s weighted likelihood estimator (WLE)<span class="citation" data-cites="warm1989"><sup><a href="#ref-warm1989" role="doc-biblioref">6</a></sup></span>, which gives finite estimates even for people with a score of zero or the maximum score.</p>
+</section>
+<section id="assumptions" class="level3">
+<h3 class="anchored" data-anchor-id="assumptions">Assumptions</h3>
+<p>For data to fit the Rasch model the following must hold:</p>
+<ol type="1">
+<li><strong>Unidimensionality:</strong> A single latent trait accounts for the responses. This is the Rasch equivalent of a one-factor model.</li>
+<li><strong>Local Independence:</strong> Once a person’s location is accounted for, their responses to different items are independent. Two items that are near-copies of each other, or where answering one depends on answering the other, violate this. This is the same idea as the diagonal <span class="math inline">\(\boldsymbol{\Psi}\)</span> in factor analysis.</li>
+<li><strong>Monotonicity:</strong> The probability of a higher score increases as the person’s location increases.</li>
+<li><strong>Invariance (No DIF):</strong> Items work the same way for every group of persons. An item shows <strong><em>differential item functioning</em></strong> (DIF) when people from different groups (e.g., male and female) with the same location have different expected scores on it.</li>
+<li><strong>Ordered Thresholds:</strong> For polytomous items, each successive category should require more of the trait than the one before it, so the thresholds should increase: <span class="math inline">\(\tau_{i1} &lt; \tau_{i2} &lt; \cdots &lt; \tau_{im_i}\)</span>.</li>
+</ol>
+</section>
+</section>
+<section id="parameters-and-metrics" class="level2">
+<h2 class="anchored" data-anchor-id="parameters-and-metrics">Parameters and Metrics</h2>
+<p>Below are the main parameters and metrics used in a Rasch analysis and what they mean:</p>
+<ul>
+<li><p><strong>Logit:</strong> The unit of the Rasch scale, short for log-odds unit. Person and item locations are both expressed in logits. By convention the item locations are centered so that their mean is <span class="math inline">\(0\)</span>.</p></li>
+<li><p><strong>Item Location (</strong><span class="math inline">\(\delta_i\)</span>): How much of the trait an item requires. Higher values are “harder” items (for a symptom scale, items that only people high on the trait endorse).</p></li>
+<li><p><strong>Thresholds (</strong><span class="math inline">\(\tau_{ik}\)</span>): The points between adjacent categories. An item with <span class="math inline">\(m_i + 1\)</span> categories has <span class="math inline">\(m_i\)</span> thresholds.</p></li>
+<li><p><strong>Person Location (</strong><span class="math inline">\(\theta_n\)</span>): A person’s measure on the trait, estimated here by WLE, with a standard error that is largest at the extremes of the scale.</p></li>
+<li><p><strong>Extreme Persons:</strong> Persons with the minimum or maximum possible raw score. They have no information about where on the scale they fall beyond “below/above everything,” so they are given an estimate but are left out of the fit statistics.</p></li>
+<li><p><strong>Expected Score and Variance:</strong> For each person-item pair the model gives an expected score and its variance:</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(E_{ni} = \sum_{k=0}^{m_i} k\,P(X_{ni}=k)\)</span> and <span class="math inline">\(V_{ni} = \sum_{k=0}^{m_i} (k - E_{ni})^2 P(X_{ni}=k)\)</span></li>
+</ul></li>
+<li><p><strong>Standardized Residual (</strong><span class="math inline">\(z_{ni}\)</span>): How surprising a single response is, given the model.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(z_{ni} = \frac{x_{ni} - E_{ni}}{\sqrt{V_{ni}}}\)</span></li>
+</ul></li>
+<li><p><strong>Outfit and Infit Mean Squares:</strong> Averages of the squared standardized residuals for an item (or person). Outfit is an unweighted average and is sensitive to unexpected responses far from the item (e.g., a very low-trait person endorsing a hard item). Infit weights each residual by its variance, so it focuses on responses from persons near the item. Both have an expected value of <span class="math inline">\(1\)</span>. Values above <span class="math inline">\(1\)</span> mean more noise than expected (<em>underfit</em>), and values below <span class="math inline">\(1\)</span> mean the responses are more predictable than expected (<em>overfit</em>). A commonly used range for acceptable mean squares is <span class="math inline">\(0.5\)</span> to <span class="math inline">\(1.5\)</span>.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{Outfit}_i = \frac{1}{N}\sum_{n=1}^{N} z_{ni}^2\)</span> and <span class="math inline">\(\text{Infit}_i = \frac{\sum_{n} V_{ni} z_{ni}^2}{\sum_{n} V_{ni}} = \frac{\sum_{n}(x_{ni} - E_{ni})^2}{\sum_{n} V_{ni}}\)</span></li>
+<li>The standardized versions (<code>infit_z</code>, <code>outfit_z</code>) transform the mean squares to approximate <span class="math inline">\(z\)</span>-scores using the Wilson-Hilferty transformation.</li>
+</ul></li>
+<li><p><strong>Fit Residual:</strong> The fit statistic used in the RUMM tradition and the default in the <code>rasch</code> package. It is a standardized log transformation of the sum of squared standardized residuals for an item (or person), so that it is approximately <span class="math inline">\(N(0,1)\)</span> when the data fit. Positive values indicate underfit (the item discriminates <em>less</em> than the model expects, or the person is erratic), and negative values indicate overfit (the item discriminates <em>more</em> than expected, or the person is too predictable). A common screening range is <span class="math inline">\(\pm 2.5\)</span><span class="citation" data-cites="tennant2007"><sup><a href="#ref-tennant2007" role="doc-biblioref">7</a></sup></span>.</p></li>
+<li><p><strong>Item-Trait Chi-Square:</strong> Persons are divided into <strong><em>class intervals</em></strong> (groups ordered by location), and for each item the observed mean score in each class interval is compared to the score the model expects. The sum over class intervals gives a chi-square for each item, and the sum over items gives a total item-trait chi-square for the scale. A significant item chi-square means the item’s observed curve departs from the model curve. Like the chi-square tests in factor analysis, it becomes significant for trivial misfit in large samples.</p></li>
+<li><p><strong>Person Separation Index (PSI):</strong> The Rasch analog of reliability (Cronbach’s <span class="math inline">\(\alpha\)</span>). It is the proportion of the observed variance in person locations that is not measurement error. Values <span class="math inline">\(\ge 0.70\)</span> are generally needed for group-level use and <span class="math inline">\(\ge 0.85\)</span> for individual-level use<span class="citation" data-cites="tennant2007"><sup><a href="#ref-tennant2007" role="doc-biblioref">7</a></sup></span>.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{PSI} = \frac{\hat{\sigma}^2_{\theta} - \overline{SE^2}}{\hat{\sigma}^2_{\theta}}\)</span> <em>(where</em> <span class="math inline">\(\hat{\sigma}^2_{\theta}\)</span> is the variance of the person estimates and <span class="math inline">\(\overline{SE^2}\)</span> is the mean of their squared standard errors)</li>
+</ul></li>
+<li><p><strong>Targeting:</strong> How well the item thresholds cover the range of the persons. A well targeted scale has a person mean near the item mean of <span class="math inline">\(0\)</span>. If persons sit well above or below the items, their locations are estimated with large standard errors.</p></li>
+<li><p><strong>Test Information and Standard Error:</strong> The information a scale provides at a given location is the sum of the variances <span class="math inline">\(V_{ni}\)</span> of its items at that location. The standard error of a person estimate is roughly the inverse square root of the information.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(SE(\theta) \approx \frac{1}{\sqrt{I(\theta)}}\)</span> <em>(where</em> <span class="math inline">\(I(\theta) = \sum_i V_i(\theta)\)</span>)</li>
+</ul></li>
+<li><p><strong>Yen’s</strong> <span class="math inline">\(Q_3\)</span> <strong>(Residual Correlations):</strong> The correlation between the standardized residuals of two items<span class="citation" data-cites="yen1984"><sup><a href="#ref-yen1984" role="doc-biblioref">8</a></sup></span>. If two items are locally independent, their residuals should be uncorrelated. Because <span class="math inline">\(Q_3\)</span> is slightly negative on average even when the data fit, it is judged relative to the average. A pair that is about <span class="math inline">\(0.2\)</span> or more above the average <span class="math inline">\(Q_3\)</span> is a sign of local dependence<span class="citation" data-cites="christensen2017"><sup><a href="#ref-christensen2017" role="doc-biblioref">9</a></sup></span>.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(Q_{3,ij} = \text{cor}(z_{\cdot i}, z_{\cdot j})\)</span> and <span class="math inline">\(Q_{3,ij}^{*} = Q_{3,ij} - \overline{Q_3}\)</span></li>
+</ul></li>
+<li><p><strong>Dimensionality t-Test:</strong> A principal component analysis is run on the residuals. If the data are unidimensional the residuals are noise, and there should be no pattern. Items loading positively and negatively on the first residual component are used to make two subtests, each person is measured on each subtest, and the two measures are compared with a <span class="math inline">\(t\)</span>-test for each person. If more than <span class="math inline">\(5\%\)</span> of persons have significantly different measures (more precisely, if the lower end of the confidence interval for that proportion is above <span class="math inline">\(5\%\)</span>), the scale is likely multidimensional<span class="citation" data-cites="smith2002"><sup><a href="#ref-smith2002" role="doc-biblioref">10</a></sup></span>.</p></li>
+<li><p><strong>DIF Analysis of Variance:</strong> For each item, the standardized residuals are put into a two-way ANOVA with the person factor (e.g., gender) and the class interval as the two factors. A significant main effect of the person factor is <strong><em>uniform DIF</em></strong> (one group scores consistently higher at every location), and a significant interaction is <strong><em>non-uniform DIF</em></strong> (the difference between groups changes across the trait).</p></li>
+</ul>
+</section>
+<section id="computations" class="level2">
+<h2 class="anchored" data-anchor-id="computations">Computations</h2>
+<p>As with factor analysis, the estimation is iterative and we leave it to the software. The <code>rasch</code> package<span class="citation" data-cites="mcgrane2026"><sup><a href="#ref-mcgrane2026" role="doc-biblioref">5</a></sup></span> fits dichotomous, partial credit, and rating scale models with <code>rasch()</code> and provides functions for every diagnostic described above. The rest of this document focuses on running these functions and reading their output.</p>
+</section>
+</section>
+<section id="examples" class="level1">
+<h1>Examples</h1>
+<section id="rasch-analysis-of-the-neuroticism-items" class="level2">
+<h2 class="anchored" data-anchor-id="rasch-analysis-of-the-neuroticism-items">Rasch Analysis of the Neuroticism Items</h2>
+<p>In the factor analysis write-up, the EFA of the <code>bfi</code> data set from the <code>psych</code> package recovered a clear Neuroticism factor from items N1 to N5. A factor loading tells us that an item is <em>correlated</em> with the factor, but it does not tell us whether the five items can be added up into a single score that behaves like a measurement. That is the question a Rasch analysis answers.</p>
+<p>The five Neuroticism items are:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Item</th>
+<th style="text-align: left;">Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">N1</td>
+<td style="text-align: left;">Get angry easily</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">N2</td>
+<td style="text-align: left;">Get irritated easily</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">N3</td>
+<td style="text-align: left;">Have frequent mood swings</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">N4</td>
+<td style="text-align: left;">Often feel blue</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">N5</td>
+<td style="text-align: left;">Panic easily</td>
+</tr>
+</tbody>
+</table>
+<p>All five are worded in the same direction (higher = more neurotic), so none need to be reverse scored. Each is rated on a 6-point scale from <span class="math inline">\(1\)</span> (“very inaccurate”) to <span class="math inline">\(6\)</span> (“very accurate”). The <code>rasch()</code> function expects categories to start at <span class="math inline">\(0\)</span>, so we subtract <span class="math inline">\(1\)</span> to get scores from <span class="math inline">\(0\)</span> to <span class="math inline">\(5\)</span>. We also keep <code>gender</code> as a person factor so we can test for DIF later.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>n_items <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"N"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Build a wide data frame: one row per person, one column per item</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>neuro <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">id     =</span> <span class="fu">sprintf</span>(<span class="st">"P%04d"</span>, <span class="fu">seq_len</span>(<span class="fu">nrow</span>(bfi))),</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">gender =</span> <span class="fu">factor</span>(bfi<span class="sc">$</span>gender, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"male"</span>, <span class="st">"female"</span>)),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  bfi[, n_items] <span class="sc">-</span> <span class="dv">1</span>   <span class="co"># rescore 1-6 to 0-5</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(neuro)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>         id gender N1 N2 N3 N4 N5
+61617 P0001   male  2  3  1  1  2
+61618 P0002 female  2  2  2  4  4
+61620 P0003 female  3  4  3  1  2
+61621 P0004 female  1  4  1  3  0
+61622 P0005   male  1  2  3  3  2
+61623 P0006 female  2  4  1  1  2</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Category frequencies for each item (NA = missing)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(neuro[, n_items], <span class="cf">function</span>(x) <span class="fu">table</span>(<span class="fu">factor</span>(x, <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">5</span>), <span class="at">useNA =</span> <span class="st">"always"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>      N1  N2  N3  N4  N5
+0    654 325 499 472 654
+1    654 535 638 655 660
+2    427 411 365 401 382
+3    515 709 591 608 507
+4    334 510 439 380 327
+5    194 289 257 248 241
+&lt;NA&gt;  22  21  11  36  29</code></pre>
+</div>
+</div>
+<section id="reading-the-output" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output">Reading the output</h4>
+<ul>
+<li><strong><code>head(neuro)</code>:</strong> The first six rows of the data, showing the format <code>rasch()</code> expects: an ID column, any person factors, and one column per item.</li>
+<li><strong>Category frequency table:</strong> The number of people who chose each category (<span class="math inline">\(0\)</span> to <span class="math inline">\(5\)</span>) for each item, with the last row (<code>&lt;NA&gt;</code>) giving missing responses. This is worth checking before fitting, since categories that almost nobody uses lead to poorly estimated thresholds. Missing values are fine; the pairwise estimation just skips them.</li>
+</ul>
+</section>
+<section id="fitting-the-model" class="level3">
+<h3 class="anchored" data-anchor-id="fitting-the-model">Fitting the Model</h3>
+<p>We fit the partial credit model, which lets each item have its own thresholds. The <code>id</code> argument names the person ID column, <code>factors</code> names the person factor(s) to use for DIF, and <code>items</code> names the item columns.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">rasch</span>(neuro, <span class="at">model =</span> <span class="st">"PCM"</span>, <span class="at">id =</span> <span class="st">"id"</span>, <span class="at">factors =</span> <span class="st">"gender"</span>, <span class="at">items =</span> n_items)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>fit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>rasch PCM analysis: 5 items, 2800 persons
+Pairwise conditional ML (Zwinderman): converged in 4 iterations
+PSI 0.766 (no extremes 0.732), item SI 0.989, alpha 0.813 [complete cases only, n = 2694], separation quality: reasonable
+Approximate asymptotic total item-trait chi-square 286.521 on 45 df, p = &lt; 0.001</code></pre>
+</div>
+</div>
+<section id="reading-the-output-1" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-1">Reading the output</h4>
+<p>The printed fit object is an overall summary of the analysis.</p>
+<ul>
+<li><strong>Model, items, persons:</strong> The model fitted (PCM), the number of items, and the number of persons used.</li>
+<li><strong>Estimation:</strong> The estimation method (pairwise conditional maximum likelihood) and how many iterations it took to converge. If the model did not converge, the standard errors, PSI, and p-values are set to <code>NA</code> and should not be interpreted.</li>
+<li><strong>PSI:</strong> The Person Separation Index (see Parameters and Metrics). The value <em>excluding extremes</em> recomputes it without persons at the minimum or maximum score, whose large standard errors can pull the PSI down.</li>
+<li><strong>Item separation index:</strong> The same idea applied to items: how reliably the items are spread out along the scale. With a large sample this is almost always close to <span class="math inline">\(1\)</span>.</li>
+<li><strong>Cronbach’s alpha:</strong> Included for comparison with classical test theory.</li>
+<li><strong>Separation quality:</strong> A verbal label for the PSI.</li>
+<li><strong>Total item-trait chi-square:</strong> The sum of the item chi-squares, its degrees of freedom (number of items times the number of class intervals minus one), and the p-value. A significant result means that at least some items depart from the model across the trait.</li>
+</ul>
+<p>The overall PSI is 0.766. By the guidelines above, this is adequate for comparing groups but below the 0.85 suggested for individual decisions. Five items is a short scale, so a modest PSI is not surprising.</p>
+<p>The same summaries are also available as tidy tables, which are easier to put into a report:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">fit_summary_table</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                            statistic                   value
+1                                               Model                     PCM
+2                                          Estimation pairwise conditional ML
+3                                           Converged                     yes
+4                                          Iterations                       4
+5  Approximate asymptotic total item-trait chi-square                 286.521
+6                                  Degrees of freedom                      45
+7       Approximate asymptotic item-trait probability                 &lt; 0.001
+8                                     Class intervals                      10
+9                              Item fit residual mean                    0.93
+10                               Item fit residual SD                    5.27
+11                         Item fit residual skewness                    0.49
+12                         Item fit residual kurtosis                   -1.57
+13                           Person fit residual mean                   -0.39
+14                             Person fit residual SD                    1.24
+15                       Person fit residual skewness                   -0.85
+16                       Person fit residual kurtosis                    1.18
+17                   Fit-location correlation (items)                   0.126
+18                 Fit-location correlation (persons)                  -0.024
+19     Items with approximate asymptotic Holm p &lt; .05                  4 of 5
+20                              Disordered thresholds      N1, N2, N3, N4, N5</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">targeting_table</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>                            statistic  value
+1                Person location mean -0.287
+2                  Person location SD  1.073
+3            Person location skewness  -0.27
+4            Person location kurtosis   2.66
+5  Person location mean (no extremes) -0.220
+6    Person location SD (no extremes)  0.834
+7    Item location mean (constrained) -0.000
+8                    Item location SD  0.179
+9              Item location skewness  -0.31
+10             Item location kurtosis  -0.85
+11                  Threshold minimum -1.784
+12                  Threshold maximum  1.500
+13  Persons below threshold range (%)    8.3
+14  Persons above threshold range (%)    4.7
+15                                PSI  0.766
+16                         Separation   1.81
+17                      Person strata    2.7
+18               PSI without extremes  0.732
+19                 n without extremes   2685
+20        Item separation reliability  0.989
+21                  Coefficient alpha  0.813
+22                 n complete (alpha)   2694</code></pre>
+</div>
+</div>
+<p><code>fit_summary_table()</code> returns the test-of-fit summary as a two-column data frame (<code>statistic</code>, <code>value</code>), and <code>targeting_table()</code> does the same for targeting and reliability.</p>
+</section>
+</section>
+<section id="comparing-the-pcm-and-rsm" class="level3">
+<h3 class="anchored" data-anchor-id="comparing-the-pcm-and-rsm">Comparing the PCM and RSM</h3>
+<p>All five items share the same 6-point response format, so it is reasonable to ask whether the simpler rating scale model (same threshold spacing for every item) would be enough. <code>lr_test()</code> compares the two with a likelihood ratio test.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>lr <span class="ot">&lt;-</span> <span class="fu">lr_test</span>(fit)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>lr</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Likelihood-ratio test: partial credit vs rating parameterisation
+  Raw composite chi-square 388.797 on 16 df, p = &lt; 0.001 (conventional display; anticonservative)
+  Adjusted chi-square 117.155 on 16 df, p = &lt; 0.001 (Kent 1982 first-order calibration)
+  log-likelihood (pairwise composite): PCM -27855.552, RSM -28049.950</code></pre>
+</div>
+</div>
+<section id="reading-the-output-2" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-2">Reading the output</h4>
+<ul>
+<li><strong><code>chisq</code>, <code>df</code>, <code>p</code>:</strong> The likelihood ratio statistic for the RSM versus the PCM, its degrees of freedom (the number of extra threshold parameters in the PCM), and the p-value. A significant result means the items do <em>not</em> share a common threshold structure, so the PCM is preferred.</li>
+<li><strong><code>chisq_adj</code>, <code>p_adj</code>, <code>lambda</code>:</strong> Because the estimates come from a <em>pairwise</em> likelihood (each item pair is counted many times), the ordinary chi-square is too large. These are the statistic and p-value after rescaling by the correction factor <code>lambda</code>, and they are the ones to report.</li>
+<li><strong>Log-likelihoods:</strong> The (pairwise) log-likelihoods of the two models.</li>
+</ul>
+<p>The adjusted test gives <span class="math inline">\(p\)</span> = 1.93^{-17}. The items have significantly different threshold structures, so we keep the PCM. With <span class="math inline">\(2800\)</span> people, even small differences in threshold spacing will be significant, so this decision should also consider whether the differences are large enough to matter.</p>
+</section>
+</section>
+<section id="item-fit" class="level3">
+<h3 class="anchored" data-anchor-id="item-fit">Item Fit</h3>
+<p>The item table is stored in <code>fit$items</code>. We show the most useful columns, rounded:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>item_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"item"</span>, <span class="st">"location"</span>, <span class="st">"se"</span>, <span class="st">"fit_resid"</span>, <span class="st">"infit_ms"</span>, <span class="st">"outfit_ms"</span>,</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>               <span class="st">"chisq"</span>, <span class="st">"df"</span>, <span class="st">"p_adj"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>item_tab <span class="ot">&lt;-</span> fit<span class="sc">$</span>items[, item_cols]</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>num <span class="ot">&lt;-</span> <span class="fu">sapply</span>(item_tab, is.numeric)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>item_tab[num] <span class="ot">&lt;-</span> <span class="fu">round</span>(item_tab[num], <span class="dv">3</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>item_tab</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code> item location    se fit_resid infit_ms outfit_ms  chisq df   p_adj
+   N1    0.219 0.019    -3.424    0.911     0.877 83.582  9 &lt; 0.001
+   N2   -0.261 0.019    -1.983    0.947     0.927 63.835  9 &lt; 0.001
+   N3   -0.025 0.018    -3.070    0.906     0.899 87.803  9 &lt; 0.001
+   N4   -0.035 0.020     5.096    1.181     1.193  9.119  9   0.426
+   N5    0.101 0.020     8.027    1.331     1.363 42.181  9 &lt; 0.001</code></pre>
+</div>
+</div>
+<section id="reading-the-output-3" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-3">Reading the output</h4>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>item</strong></td>
+<td style="text-align: left;">The item name.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>location</strong></td>
+<td style="text-align: left;">The item location <span class="math inline">\(\delta_i\)</span> in logits (the mean of its thresholds). Item locations are centered so they average <span class="math inline">\(0\)</span>. Higher values are items that people need more Neuroticism to endorse.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>se</strong></td>
+<td style="text-align: left;">The standard error of the location.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>fit_resid</strong></td>
+<td style="text-align: left;">The fit residual. Values outside <span class="math inline">\(\pm 2.5\)</span> are flagged for review. Positive = underfit (noisy, discriminates less than expected); negative = overfit (discriminates more than expected, often because the item is redundant with others).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>infit_ms, outfit_ms</strong></td>
+<td style="text-align: left;">The infit and outfit mean squares (expected value <span class="math inline">\(1\)</span>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>chisq, df</strong></td>
+<td style="text-align: left;">The item-trait chi-square across class intervals and its degrees of freedom.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>p_adj</strong></td>
+<td style="text-align: left;">The p-value for the chi-square, adjusted for testing several items with Holm’s method.</td>
+</tr>
+</tbody>
+</table>
+<p>The full <code>fit$items</code> table has a few more columns: <code>max</code> (the maximum score), <code>disc</code> (a post-hoc estimate of the item’s slope, where values above <span class="math inline">\(1\)</span> mean the item discriminates more than the model assumes), <code>df_fit</code> (the degrees of freedom used for the fit residual), <code>natural_resid</code> (the unstandardized version of the fit residual), <code>infit_z</code> and <code>outfit_z</code> (the standardized mean squares), <code>p</code> and <code>p_bonf</code> (the unadjusted and Bonferroni-adjusted chi-square p-values), and <code>F_anova</code>, <code>p_anova</code>, <code>p_anova_adj</code>, <code>p_anova_bonf</code> (an ANOVA version of the item-trait test).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_item_map</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The item map plots each item’s location (x-axis) against its fit residual (y-axis), with the <span class="math inline">\(\pm 2.5\)</span> band drawn in. Items outside the band are the ones to look at.</p>
+<p>4 of the five items have a fit residual outside <span class="math inline">\(\pm 2.5\)</span>, and the item with the largest absolute fit residual is <strong>N5</strong> (8.03). The infit mean squares range from 0.91 to 1.33 and the outfit mean squares from 0.88 to 1.36. Recall from the EFA that N4 (“Often feel blue”) had a cross-loading on Extraversion, so it is a natural candidate for misfit here.</p>
+<p>Keep in mind that with <span class="math inline">\(2800\)</span> persons, the fit residuals and chi-squares have a great deal of power. An item can be flagged for a departure that is real but too small to matter. A good way to judge whether misfit is meaningful is to look at the item’s characteristic curve.</p>
+</section>
+</section>
+<section id="item-characteristic-curves" class="level3">
+<h3 class="anchored" data-anchor-id="item-characteristic-curves">Item Characteristic Curves</h3>
+<p>The item characteristic curve (ICC) plots the item’s expected score against person location (the model curve) together with the observed mean score in each class interval (the points). If the item fits, the points should fall close to the curve.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>worst_item <span class="ot">&lt;-</span> fit<span class="sc">$</span>items<span class="sc">$</span>item[<span class="fu">which.max</span>(<span class="fu">abs</span>(fit<span class="sc">$</span>items<span class="sc">$</span>fit_resid))]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_icc</span>(fit, worst_item)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>How to read the ICC:</p>
+<ul>
+<li><strong>Points above the curve at the low end and below it at the high end</strong> (the observed curve is <em>flatter</em> than the model): the item discriminates less than expected, which matches a positive fit residual.</li>
+<li><strong>Points below the curve at the low end and above it at the high end</strong> (the observed curve is <em>steeper</em>): the item discriminates more than expected, which matches a negative fit residual.</li>
+</ul>
+<p><code>chisq_detail()</code> gives the numbers behind the chi-square for this item, one row per class interval:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">chisq_detail</span>(fit, worst_item)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>$item
+[1] "N5"
+
+$location
+[1] 0.1010929
+
+$intervals
+   interval   n   theta_max  theta_mean  obs_mean exp_value    residual
+1         1 236 -1.19139376 -1.76803130 0.4703390 0.3782237  2.25682508
+2         2 279 -0.84297836 -1.05651846 0.7885305 0.7619342  0.48227694
+3         3 295 -0.65958070 -0.72643991 1.2372881 1.1014047  2.09096091
+4         4 334 -0.41212732 -0.46935822 1.5209581 1.4667254  0.78284191
+5         5 166 -0.22852433 -0.29877836 1.7590361 1.7566746  0.02257461
+6         6 285  0.02401057 -0.13688083 2.0666667 2.0640554  0.03156109
+7         7 298  0.13400032  0.07497738 2.4093960 2.4854129 -0.92796261
+8         8 284  0.36974899  0.30444097 2.7429577 2.9330038 -2.33806593
+9         9 204  0.76001286  0.56911968 3.2009804 3.3927542 -2.17269239
+10       10 277  2.40198059  1.30664333 3.9097473 4.1651872 -4.56293417
+          chisq           es used
+1  5.093259e+00  0.146906799 TRUE
+2  2.325910e-01  0.028873165 TRUE
+3  4.372118e+00  0.121740451 TRUE
+4  6.128415e-01  0.042835203 TRUE
+5  5.096129e-04  0.001752129 TRUE
+6  9.961021e-04  0.001869517 TRUE
+7  8.611146e-01 -0.053755430 TRUE
+8  5.466552e+00 -0.138738688 TRUE
+9  4.720592e+00 -0.152118894 TRUE
+10 2.082037e+01 -0.274160143 TRUE
+
+$categories
+   interval category     obs_t        est_p       obs_p
+1         1        0        NA 0.6904087339 0.610169492
+11        1        1 0.3513514 0.2566350706 0.330508475
+21        1        2 0.1034483 0.0391073459 0.038135593
+31        1        3 0.3571429 0.0121635721 0.021186441
+41        1        4 0.0000000 0.0015431894 0.000000000
+51        1        5        NA 0.0001420881 0.000000000
+2         2        0        NA 0.4805233041 0.462365591
+12        2        1 0.4463519 0.3559860625 0.372759857
+22        2        2 0.2121212 0.0986219042 0.100358423
+32        2        3 0.3333333 0.0523728801 0.050179211
+42        2        4 0.1250000 0.0108935760 0.007168459
+52        2        5 0.5000000 0.0016022732 0.007168459
+3         3        0        NA 0.3555660305 0.308474576
+13        3        1 0.5539216 0.3662653346 0.383050847
+23        3        2 0.2709677 0.1403830878 0.142372881
+33        3        3 0.4400000 0.1026449771 0.111864407
+43        3        4 0.2500000 0.0292646116 0.037288136
+53        3        5 0.3125000 0.0058759584 0.016949153
+4         4        0        NA 0.2565892817 0.221556886
+14        4        1 0.6084656 0.3415878282 0.344311377
+24        4        2 0.3947368 0.1689865804 0.224550898
+34        4        3 0.3644068 0.1592763569 0.128742515
+44        4        4 0.3281250 0.0584644651 0.062874251
+54        4        5 0.2222222 0.0150954877 0.017964072
+5         5        0        NA 0.1948743190 0.186746988
+15        5        1 0.6025641 0.3087649046 0.283132530
+25        5        2 0.4719101 0.1811224848 0.253012048
+35        5        3 0.3913043 0.2016874166 0.162650602
+45        5        4 0.3571429 0.0871519309 0.090361446
+55        5        5 0.2105263 0.0263989442 0.024096386
+6         6        0        NA 0.1436110854 0.133333333
+16        6        1 0.6607143 0.2662255579 0.259649123
+26        6        2 0.4218750 0.1832794684 0.189473684
+36        6        3 0.6058394 0.2402673410 0.291228070
+46        6        4 0.2095238 0.1226138813 0.077192982
+56        6        5 0.3888889 0.0440026659 0.049122807
+7         7        0        NA 0.0889343385 0.090604027
+17        7        1 0.7000000 0.2035979946 0.211409396
+27        7        2 0.4473684 0.1730517530 0.171140940
+37        7        3 0.6458333 0.2800169052 0.312080537
+47        7        4 0.3309353 0.1763343332 0.154362416
+57        7        5 0.2812500 0.0780646756 0.060402685
+8         8        0        NA 0.0480321584 0.059859155
+18        8        1 0.7068966 0.1378757218 0.144366197
+28        8        2 0.5060241 0.1470553513 0.147887324
+38        8        3 0.7181208 0.2988283064 0.376760563
+48        8        4 0.3270440 0.2365098926 0.183098592
+58        8        5 0.3246753 0.1316985695 0.088028169
+9         9        0        NA 0.0210419136 0.058823529
+19        9        1 0.5714286 0.0782035350 0.078431373
+29        9        2 0.5897436 0.1081546224 0.112745098
+39        9        3 0.7228916 0.2854333978 0.294117647
+49        9        4 0.4736842 0.2938914594 0.264705882
+59        9        5 0.4193548 0.2132750718 0.191176471
+10       10        0        NA 0.0033239412 0.021660650
+20       10        1 0.6000000 0.0181481290 0.032490975
+30       10        2 0.6400000 0.0382950702 0.057761733
+40       10        3 0.7241379 0.1638158771 0.151624549
+50       10        4 0.7123288 0.3030835928 0.375451264
+60       10        5 0.4901961 0.4733333897 0.361010830
+
+$ave
+[1] 1.969686
+
+$chisq
+[1] 42.18094
+
+$df
+[1] 9
+
+$p
+[1] 3.045462e-06</code></pre>
+</div>
+</div>
+<p>The output lists the item and its location, then a table of class intervals with the number of persons, the mean location, and the observed and expected mean scores in each interval. The intervals contributing most to the chi-square are those where observed and expected differ the most.</p>
+</section>
+<section id="bootstrap-item-and-person-fit" class="level3">
+<h3 class="anchored" data-anchor-id="bootstrap-item-and-person-fit">Bootstrap Item and Person Fit</h3>
+<p>Because the usual chi-square and fit residual p-values are only approximate, the <code>rasch</code> package can also compute <em>calibrated</em> p-values with a parametric bootstrap: it simulates many data sets from the fitted model (keeping each person’s raw score and missing data pattern), refits the model to each, and compares the observed fit statistics to the simulated ones. This chunk can take a few minutes with <span class="math inline">\(2800\)</span> people, so it is cached. The package author recommends at least <span class="math inline">\(999\)</span> replicates for a final analysis; we use fewer here to keep the knit time reasonable.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>boot <span class="ot">&lt;-</span> <span class="fu">fit_bootstrap</span>(fit, <span class="at">B =</span> <span class="dv">199</span>, <span class="at">seed =</span> <span class="dv">5623</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: B = 199 cannot reach Holm-adjusted significance at .05 for 5 two-sided
+tests (floor 2L/(B+1) = 0.05); use B &gt;= 200 for adjusted two-sided inference</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>boot_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"item"</span>, <span class="st">"chisq"</span>, <span class="st">"chisq_p_boot_adj"</span>, <span class="st">"fit_resid"</span>, <span class="st">"fit_resid_p_boot_adj"</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>boot<span class="sc">$</span>items[<span class="fu">order</span>(boot<span class="sc">$</span>items<span class="sc">$</span>chisq_p_boot_adj), boot_cols]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code> item  chisq chisq_p_boot_adj fit_resid fit_resid_p_boot_adj
+   N1 83.582            0.025    -3.424                0.050
+   N2 63.835            0.025    -1.983                0.050
+   N3 87.803            0.025    -3.070                0.050
+   N5 42.181            0.040     8.027                0.050
+   N4  9.119            0.985     5.096                0.050</code></pre>
+</div>
+</div>
+<section id="reading-the-output-4" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-4">Reading the output</h4>
+<ul>
+<li><strong>chisq, fit_resid:</strong> The same observed statistics as in <code>fit$items</code>.</li>
+<li><strong>chisq_p_boot_adj, fit_resid_p_boot_adj:</strong> The bootstrap p-values, adjusted for the number of items. These answer the question “is this item’s misfit larger than we would see in data that truly fit the Rasch model, at this sample size?” and are more trustworthy than the asymptotic p-values.</li>
+</ul>
+<p>The bootstrap object also stores <code>boot$persons</code> (the same idea for each person) and <code>boot$total</code>. When reporting a bootstrap, also report the number of replicates actually used and how many failed to converge, which are stored in the object.</p>
+</section>
+</section>
+<section id="thresholds-and-category-functioning" class="level3">
+<h3 class="anchored" data-anchor-id="thresholds-and-category-functioning">Thresholds and Category Functioning</h3>
+<p>With six response categories, each item has five thresholds. The threshold map shows all of them on the logit scale.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_threshold_map</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Each row is an item and each marker is a threshold. The thresholds for an item should increase from left to right (<span class="math inline">\(\tau_1 &lt; \tau_2 &lt; \cdots &lt; \tau_5\)</span>). If two thresholds are out of order (<strong><em>disordered</em></strong>), the category between them is never the most likely response at any location, which means respondents are not using that category the way the scale intends.</p>
+<p>The category characteristic curves (CCC) show this in more detail for a single item. Each curve is the probability of responding in one category across the trait, and with <code>observed = TRUE</code> the observed category proportions are added as points.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_ccc</span>(fit, <span class="st">"N1"</span>, <span class="at">observed =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In a well-functioning item, each category has a region of the trait where its curve is the highest, and the curves peak in order from <span class="math inline">\(0\)</span> to <span class="math inline">\(5\)</span>. The points where adjacent curves cross are the thresholds. Disordering by itself is not a reason to collapse categories; the package documentation suggests first checking whether the observed proportions follow the model curves and whether the category is used at all. The <code>plot_catfreq()</code> function shows the raw category frequencies for an item if you want to check that.</p>
+</section>
+<section id="person-fit" class="level3">
+<h3 class="anchored" data-anchor-id="person-fit">Person Fit</h3>
+<p>Persons can misfit just as items can. A person with a large positive fit residual gave an erratic pattern (for example, strongly endorsing the “hardest” items while rejecting the “easiest” ones), which may mean careless responding or that the scale does not work for them. A large negative fit residual means the pattern was more predictable than the model expects (e.g., always picking the same category).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>person_order <span class="ot">&lt;-</span> <span class="fu">order</span>(<span class="fu">abs</span>(fit<span class="sc">$</span>person<span class="sc">$</span>fit_resid), <span class="at">decreasing =</span> <span class="cn">TRUE</span>, <span class="at">na.last =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>person[person_order, <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"gender"</span>, <span class="st">"raw"</span>, <span class="st">"theta"</span>, <span class="st">"se"</span>, <span class="st">"fit_resid"</span>)], <span class="dv">6</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>    id gender raw  theta    se fit_resid
+ P0227 female  11 -0.191 0.342    -5.192
+ P1378   male  11 -0.191 0.342    -5.192
+ P2236 female  11 -0.191 0.342    -5.192
+ P0324   male  15  0.248 0.354    -4.811
+ P0388 female  15  0.248 0.354    -4.811
+ P0662 female  15  0.248 0.354    -4.811</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_person_fit</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="reading-the-output-5" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-5">Reading the output</h4>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>id, gender</strong></td>
+<td style="text-align: left;">The person ID and their person factor(s).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>raw</strong></td>
+<td style="text-align: left;">The raw score (sum of item scores). With five items scored <span class="math inline">\(0\)</span> to <span class="math inline">\(5\)</span>, raw scores run from <span class="math inline">\(0\)</span> to <span class="math inline">\(25\)</span>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>theta</strong></td>
+<td style="text-align: left;">The person location in logits (Warm’s WLE).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>se</strong></td>
+<td style="text-align: left;">The standard error of theta. It is smallest in the middle of the scale and largest at the extremes.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>fit_resid</strong></td>
+<td style="text-align: left;">The person fit residual. Persons with a minimum or maximum raw score (extremes) have no fit residual (<code>NA</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>The plot shows each person’s location against their fit residual, with the <span class="math inline">\(\pm 2.5\)</span> band. About 6.3% of persons fall outside the band. If the data fit the model, only around <span class="math inline">\(1\%\)</span> would be expected to fall outside <span class="math inline">\(\pm 2.5\)</span> by chance, so a much larger percentage would suggest a group of people for whom the scale is not working.</p>
+</section>
+</section>
+<section id="targeting" class="level3">
+<h3 class="anchored" data-anchor-id="targeting">Targeting</h3>
+<p>Targeting compares where the persons are to where the items are.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>fit<span class="sc">$</span>targeting</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>$person_mean
+[1] -0.287062
+
+$person_sd
+[1] 1.073357
+
+$person_mean_noext
+[1] -0.220055
+
+$item_mean
+[1] -1.873637e-17
+
+$threshold_range
+[1] -1.783972  1.500070
+
+$prop_below
+[1] 0.08285714
+
+$prop_above
+[1] 0.04678571</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_pimap</span>(fit, <span class="at">information =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="reading-the-output-6" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-6">Reading the output</h4>
+<ul>
+<li><strong><code>person_mean</code>, <code>person_sd</code>:</strong> The mean and standard deviation of person locations. Since the item mean is fixed at <span class="math inline">\(0\)</span>, the person mean tells us directly whether the scale is too “hard” (person mean below <span class="math inline">\(0\)</span>) or too “easy” (above <span class="math inline">\(0\)</span>) for this sample.</li>
+<li><strong><code>person_mean_noext</code>:</strong> The person mean with extreme persons removed.</li>
+<li><strong><code>item_mean</code>:</strong> Always <span class="math inline">\(0\)</span> by convention.</li>
+<li><strong><code>threshold_range</code>:</strong> The lowest and highest thresholds. The scale can only measure precisely within this range.</li>
+<li><strong><code>prop_below</code>, <code>prop_above</code>:</strong> The proportion of persons located below the lowest threshold or above the highest one.</li>
+<li><strong>Person-item map:</strong> The top half is a histogram of person locations and the bottom half is a histogram of item thresholds, on the same logit scale. With <code>information = TRUE</code> the test information curve is added, showing where on the scale the items measure most precisely.</li>
+</ul>
+<p>The person mean is -0.29 logits (SD = 1.07), so on average the sample sits below the center of the items. For a symptom-like scale in a general population sample we would usually expect a negative person mean: most people report fairly low levels of Neuroticism, so the items are best at telling apart people at the higher end. About 8.3% of persons fall below the lowest threshold and 4.7% above the highest, and these people are measured with the least precision.</p>
+<p>The Wright map shows the same information vertically, with persons on one side and item thresholds on the other:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_wright</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="local-dependence" class="level3">
+<h3 class="anchored" data-anchor-id="local-dependence">Local Dependence</h3>
+<p>Local dependence is checked with Yen’s <span class="math inline">\(Q_3\)</span>, the correlations between item residuals.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>q3 <span class="ot">&lt;-</span> <span class="fu">residual_correlations</span>(fit)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>q3<span class="sc">$</span>average</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.2307125</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(q3<span class="sc">$</span>pairs[, <span class="fu">c</span>(<span class="st">"item_a"</span>, <span class="st">"item_b"</span>, <span class="st">"q3"</span>, <span class="st">"q3_star"</span>)], <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>  item_a item_b         q3    q3_star
+1     N1     N2  0.2467361 0.47744863
+2     N3     N4 -0.1447376 0.08597492
+3     N2     N3 -0.1808136 0.04989893
+4     N4     N5 -0.1838298 0.04688268
+5     N1     N3 -0.1877160 0.04299647</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_resid_cor</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="reading-the-output-7" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-7">Reading the output</h4>
+<ul>
+<li><strong><code>q3$average</code>:</strong> The average off-diagonal <span class="math inline">\(Q_3\)</span>. It is slightly negative even for perfectly fitting data, because the residuals of each person are constrained by their raw score.</li>
+<li><strong><code>q3$pairs</code>:</strong> One row per item pair, sorted from largest to smallest <span class="math inline">\(Q_3\)</span>. <code>q3</code> is the raw residual correlation and <code>q3_star</code> is <span class="math inline">\(Q_3\)</span> minus the average.</li>
+<li><strong>Heatmap:</strong> The <code>q3_star</code> values for every pair. Darker cells are pairs whose residuals are more correlated than average.</li>
+</ul>
+<p>The largest residual correlation is between <strong>N1</strong> and <strong>N2</strong> with <span class="math inline">\(Q_3^*\)</span> = 0.477, which is above the guideline of <span class="math inline">\(0.2\)</span> above the average. Looking at the item content, N1 (“Get angry easily”) and N2 (“Get irritated easily”) ask about almost the same thing, so dependence between them would not be surprising. This is the same pattern that would show up as a correlated error in a CFA.</p>
+</section>
+</section>
+<section id="differential-item-functioning" class="level3">
+<h3 class="anchored" data-anchor-id="differential-item-functioning">Differential Item Functioning</h3>
+<p>Finally we test whether the items work the same way for men and women.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>dif <span class="ot">&lt;-</span> <span class="fu">dif_anova</span>(fit, <span class="at">sizes =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>dif_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"item"</span>, <span class="st">"term"</span>, <span class="st">"F_uniform"</span>, <span class="st">"p_uniform_adj"</span>, <span class="st">"eta2_uniform"</span>,</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>              <span class="st">"F_nonuniform"</span>, <span class="st">"p_nonuniform_adj"</span>, <span class="st">"eta2_nonuniform"</span>)</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>dif<span class="sc">$</span>summary[, dif_cols]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code> item   term F_uniform p_uniform_adj eta2_uniform F_nonuniform p_nonuniform_adj
+   N1 gender    23.437       &lt; 0.001        0.009        1.007            1.000
+   N2 gender     0.050         1.000        0.000        1.106            1.000
+   N3 gender     3.700         0.382        0.001        0.506            1.000
+   N4 gender    48.205       &lt; 0.001        0.018        1.028            1.000
+   N5 gender    85.937       &lt; 0.001        0.031        0.452            1.000
+ eta2_nonuniform
+           0.003
+           0.004
+           0.002
+           0.004
+           0.002</code></pre>
+</div>
+</div>
+<section id="reading-the-output-8" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-8">Reading the output</h4>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>item, term</strong></td>
+<td style="text-align: left;">The item and the person factor being tested.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>F_uniform, p_uniform_adj</strong></td>
+<td style="text-align: left;">The <span class="math inline">\(F\)</span>-test for the main effect of gender (uniform DIF) and its Holm-adjusted p-value.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>eta2_uniform</strong></td>
+<td style="text-align: left;">The effect size (eta-squared) for uniform DIF: the proportion of residual variance explained by gender.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>F_nonuniform, p_nonuniform_adj, eta2_nonuniform</strong></td>
+<td style="text-align: left;">The same for the gender by class interval interaction (non-uniform DIF).</td>
+</tr>
+</tbody>
+</table>
+<p><code>dif$summary</code> also contains the logical columns <code>uniform_DIF</code> and <code>nonuniform_DIF</code>, which flag significant results. 3 of the five items are flagged for DIF by gender. As with the other tests, a large sample makes small effects significant, so it is important to look at the effect sizes and at the ICCs by group before acting on a flag. Plotting the ICC separately for each group shows what the DIF looks like:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>dif_item <span class="ot">&lt;-</span> dif<span class="sc">$</span>summary<span class="sc">$</span>item[<span class="fu">which.max</span>(dif<span class="sc">$</span>summary<span class="sc">$</span>eta2_uniform)]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_icc</span>(fit, dif_item, <span class="at">group =</span> <span class="st">"gender"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>This is the item with the largest uniform DIF effect size. If the item has uniform DIF, the two groups’ observed points will sit on parallel but shifted curves: at the same level of Neuroticism, one gender gives systematically higher scores on this item. If the DIF is large enough to matter, the usual fix is to <strong><em>split</em></strong> the item into one version per group (each with its own location) using <code>split_items()</code> or <code>resolve_dif()</code>, so that the remaining items keep the scale invariant.</p>
+</section>
+</section>
+<section id="summary" class="level3">
+<h3 class="anchored" data-anchor-id="summary">Summary</h3>
+<p>Putting the pieces together for the Neuroticism scale:</p>
+<ul>
+<li><strong>Reliability:</strong> PSI = 0.77.</li>
+<li><strong>Item fit:</strong> 4 of 5 items outside <span class="math inline">\(\pm 2.5\)</span>; largest misfit for N5.</li>
+<li><strong>Targeting:</strong> Person mean = -0.29 logits.</li>
+<li><strong>Local dependence:</strong> Largest <span class="math inline">\(Q_3^*\)</span> = 0.48 (N1, N2).</li>
+<li><strong>DIF:</strong> 3 items flagged by gender.</li>
+</ul>
+<p>A key difference from the factor analysis is that we have now checked the scale at the level of individual items, categories, and persons, not just at the level of correlations. A scale that passes these checks can be scored by simple summation, and the raw score-to-logit conversion (<code>score_table(fit)</code>) can be used to report interval-level measures.</p>
+</section>
+</section>
+<section id="checking-unidimensionality-combining-two-traits" class="level2">
+<h2 class="anchored" data-anchor-id="checking-unidimensionality-combining-two-traits">Checking Unidimensionality: Combining Two Traits</h2>
+<p>We did not run a dimensionality test on the Neuroticism items above. With only five items, each subtest made from the residual PCA would have just two or three items, which is too few score points to compare persons reliably (the package warns when a subtest has fewer than <span class="math inline">\(15\)</span> score points). Instead, we use this test to show what happens when the unidimensionality assumption is clearly broken.</p>
+<p>We combine the five Neuroticism items with the five Extraversion items and fit a single Rasch model to all ten, as if they measured one trait. From the EFA we know that these are two distinct (though correlated) factors. Neuroticism and Extraversion are <em>negatively</em> correlated, so to put the items in the same direction we score Extraversion as <strong><em>introversion</em></strong> (higher = more introverted). E1 (“Don’t talk a lot”) and E2 (“Find it difficult to approach others”) are already worded that way, so we reverse score E3, E4, and E5.</p>
+<p>Note that in the EFA, reverse-keyed items were simply allowed to have negative loadings. In a Rasch analysis this is not possible, because the model has no item slope that could be negative: every item has to be scored so that a higher score means more of the trait.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>e_items <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"E"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>ne <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="fu">sprintf</span>(<span class="st">"P%04d"</span>, <span class="fu">seq_len</span>(<span class="fu">nrow</span>(bfi))),</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  bfi[, <span class="fu">c</span>(n_items, e_items)] <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Reverse score the positively worded Extraversion items (0-5 becomes 5-0)</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>ne[, <span class="fu">c</span>(<span class="st">"E3"</span>, <span class="st">"E4"</span>, <span class="st">"E5"</span>)] <span class="ot">&lt;-</span> <span class="dv">5</span> <span class="sc">-</span> ne[, <span class="fu">c</span>(<span class="st">"E3"</span>, <span class="st">"E4"</span>, <span class="st">"E5"</span>)]</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>fit_ne <span class="ot">&lt;-</span> <span class="fu">rasch</span>(ne, <span class="at">model =</span> <span class="st">"PCM"</span>, <span class="at">id =</span> <span class="st">"id"</span>, <span class="at">items =</span> <span class="fu">c</span>(n_items, e_items))</span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>fit_ne</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>rasch PCM analysis: 10 items, 2800 persons
+Pairwise conditional ML (Zwinderman): converged in 4 iterations
+PSI 0.775 (no extremes 0.766), item SI 0.983, alpha 0.778 [complete cases only, n = 2617], separation quality: reasonable
+Approximate asymptotic total item-trait chi-square 424.444 on 90 df, p = &lt; 0.001</code></pre>
+</div>
+</div>
+<p>The overall summary may not look alarming: with ten items instead of five, the PSI could even be higher than for the Neuroticism items alone (0.78 versus 0.77). This is a good reminder that high reliability does not mean a scale is unidimensional.</p>
+<section id="residual-principal-components" class="level3">
+<h3 class="anchored" data-anchor-id="residual-principal-components">Residual Principal Components</h3>
+<p>If there is a second dimension, it will show up as structure in the residuals. The residual scree plot is the Rasch counterpart of the parallel analysis we used in the EFA.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>scree_ne <span class="ot">&lt;-</span> <span class="fu">plot_scree</span>(fit_ne, <span class="at">seed =</span> <span class="dv">5623</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_pca</span>(fit_ne)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2rasch_files/figure-html/unnamed-chunk-19-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="reading-the-output-9" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-9">Reading the output</h4>
+<ul>
+<li><strong>Scree plot:</strong> The eigenvalues of the residual correlation matrix, against a band of eigenvalues from data simulated from the fitted (unidimensional) model. Components above the band (shown in red) contain more structure than the Rasch model allows. Unlike the first scree plot in the EFA, we are looking at what is <em>left over</em> after the Rasch dimension is removed, so for unidimensional data every eigenvalue should fall inside the band.</li>
+<li><strong>Returned table (<code>scree_ne</code>):</strong> The eigenvalues with raw and adjusted simulation p-values.</li>
+<li><strong>PCA loadings plot:</strong> Each item’s loading on the first residual component. If the first residual component is a second trait, the items will split into two groups with opposite signs.</li>
+</ul>
+<p>We expect the first residual component to separate the N items from the E items, so the loadings plot should show one set positive and the other negative.</p>
+</section>
+</section>
+<section id="the-t-test-procedure" class="level3">
+<h3 class="anchored" data-anchor-id="the-t-test-procedure">The t-Test Procedure</h3>
+<p><code>dimensionality_test()</code> carries out Smith’s procedure: it uses the items with positive and negative loadings on the first residual component to make two subtests, measures each person on each subtest, and counts the proportion of persons whose two measures are significantly different. Setting <code>B</code> greater than <span class="math inline">\(0\)</span> also gives a bootstrap p-value from data simulated under the unidimensional model.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>dim_ne <span class="ot">&lt;-</span> <span class="fu">dimensionality_test</span>(fit_ne, <span class="at">B =</span> <span class="dv">99</span>, <span class="at">seed =</span> <span class="dv">5623</span>)</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>dim_ne</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Person-subset unidimensionality t-test
+
+Split: residual component 1
+Significant comparisons: 16.0% (95% CI 14.7% to 17.5%; n = 2618)
+Verdict: evidence against unidimensionality 
+Bootstrap p: 0.010 (99 of 99 replicates used)
+Mean difference between subset estimates: -0.028 (SD 0.834) -- descriptive, not a test of unidimensionality</code></pre>
+</div>
+</div>
+<section id="reading-the-output-10" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-10">Reading the output</h4>
+<ul>
+<li><strong>Proportion of significant tests and its Clopper-Pearson interval:</strong> The percentage of persons whose two subtest measures differ significantly, with an exact binomial <span class="math inline">\(95\%\)</span> confidence interval. If the scale is unidimensional, this should be about <span class="math inline">\(5\%\)</span> (the Type I error rate). If the lower bound of the interval is above <span class="math inline">\(5\%\)</span>, the scale is likely multidimensional.</li>
+<li><strong><code>multidimensional</code>, <code>binomial_multidimensional</code>:</strong> Logical flags for whether the test concludes the scale is multidimensional.</li>
+<li><strong><code>caution</code>:</strong> A warning when one of the subtests has too few score points for the comparison to be reliable.</li>
+<li><strong><code>subset_mean_difference</code>:</strong> The average difference between the two subtest measures.</li>
+<li><strong><code>p_boot</code>:</strong> The bootstrap p-value (when <code>B &gt; 0</code>), which compares the observed proportion of significant tests to the proportions in data simulated from the unidimensional model.</li>
+</ul>
+<p>The test concludes the ten items are <strong>multidimensional</strong>. This is what we expected: two correlated traits added together do not form a single Rasch scale, even though they are correlated and the PSI is high. If you want to name the subtests yourself rather than let the residual PCA choose them, use the <code>items_positive</code> and <code>items_negative</code> arguments, for example <code>dimensionality_test(fit_ne, items_positive = n_items, items_negative = e_items)</code>.</p>
+<p>The lesson parallels the EFA: the factors were correlated (<span class="math inline">\(\boldsymbol{\Phi}\)</span> had non-zero off-diagonal elements), but correlated is not the same as unidimensional. Each trait should be scaled on its own.</p>
+</section>
+</section>
+</section>
+</section>
+<section id="appendix" class="level1">
+<h1>Appendix</h1>
+<p>The <code>rasch</code> package also includes a point-and-click interface (<code>run_app()</code>) and functions to export a full report (<code>report_html()</code>), which are useful for checking results against the code in this document.</p>
+</section>
+<section id="references" class="level1">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-andrich2019" class="csl-entry" role="listitem">
+<div class="csl-left-margin">1. </div><div class="csl-right-inline">Andrich, D. &amp; Marais, I. <em>A Course in <span>R</span>asch Measurement Theory: Measuring in the Educational, Social and Health Sciences</em>. (Springer, Singapore, 2019). doi:<a href="https://doi.org/10.1007/978-981-13-7496-8">10.1007/978-981-13-7496-8</a>.</div>
+</div>
+<div id="ref-rasch1960" class="csl-entry" role="listitem">
+<div class="csl-left-margin">2. </div><div class="csl-right-inline">Rasch, G. <em>Probabilistic Models for Some Intelligence and Attainment Tests</em>. (Danish Institute for Educational Research, Copenhagen, 1960).</div>
+</div>
+<div id="ref-masters1982" class="csl-entry" role="listitem">
+<div class="csl-left-margin">3. </div><div class="csl-right-inline">Masters, G. N. <a href="https://doi.org/10.1007/BF02296272">A <span>R</span>asch model for partial credit scoring</a>. <em>Psychometrika</em> <strong>47</strong>, 149–174 (1982).</div>
+</div>
+<div id="ref-andrich1978" class="csl-entry" role="listitem">
+<div class="csl-left-margin">4. </div><div class="csl-right-inline">Andrich, D. <a href="https://doi.org/10.1007/BF02293814">A rating formulation for ordered response categories</a>. <em>Psychometrika</em> <strong>43</strong>, 561–573 (1978).</div>
+</div>
+<div id="ref-mcgrane2026" class="csl-entry" role="listitem">
+<div class="csl-left-margin">5. </div><div class="csl-right-inline">McGrane, J. <em>Rasch: Models and Diagnostics for <span>R</span>asch Measurement Theory</em>. (2026). doi:<a href="https://doi.org/10.32614/CRAN.package.rasch">10.32614/CRAN.package.rasch</a>.</div>
+</div>
+<div id="ref-warm1989" class="csl-entry" role="listitem">
+<div class="csl-left-margin">6. </div><div class="csl-right-inline">Warm, T. A. <a href="https://doi.org/10.1007/BF02294627">Weighted likelihood estimation of ability in item response theory</a>. <em>Psychometrika</em> <strong>54</strong>, 427–450 (1989).</div>
+</div>
+<div id="ref-tennant2007" class="csl-entry" role="listitem">
+<div class="csl-left-margin">7. </div><div class="csl-right-inline">Tennant, A. &amp; Conaghan, P. G. <a href="https://doi.org/10.1002/art.23108">The <span>R</span>asch measurement model in rheumatology: What is it and why use it? <span>W</span>hen should it be applied, and what should one look for in a <span>R</span>asch paper?</a> <em>Arthritis Care &amp; Research</em> <strong>57</strong>, 1358–1362 (2007).</div>
+</div>
+<div id="ref-yen1984" class="csl-entry" role="listitem">
+<div class="csl-left-margin">8. </div><div class="csl-right-inline">Yen, W. M. <a href="https://doi.org/10.1177/014662168400800201">Effects of local item dependence on the fit and equating performance of the three-parameter logistic model</a>. <em>Applied Psychological Measurement</em> <strong>8</strong>, 125–145 (1984).</div>
+</div>
+<div id="ref-christensen2017" class="csl-entry" role="listitem">
+<div class="csl-left-margin">9. </div><div class="csl-right-inline">Christensen, K. B., Makransky, G. &amp; Horton, M. <a href="https://doi.org/10.1177/0146621616677520">Critical values for <span>Y</span>en’s <span>Q</span>3: Identification of local dependence in the <span>R</span>asch model using residual correlations</a>. <em>Applied Psychological Measurement</em> <strong>41</strong>, 178–194 (2017).</div>
+</div>
+<div id="ref-smith2002" class="csl-entry" role="listitem">
+<div class="csl-left-margin">10. </div><div class="csl-right-inline">Smith, E. V. Detecting and evaluating the impact of multidimensionality using item fit statistics and principal component analysis of residuals. <em>Journal of Applied Measurement</em> <strong>3</strong>, 205–231 (2002).</div>
+</div>
+</div></section></div></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

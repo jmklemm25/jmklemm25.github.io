@@ -3,7 +3,8 @@
     "listing": "/projects.html",
     "items": [
       "/projects/nfl/nfl.html",
-      "/projects/intro2fa/intro2fa.html"
+      "/projects/intro2fa/intro2fa.html",
+      "/projects/intro2rasch/intro2rasch.html"
     ]
   }
 ]
