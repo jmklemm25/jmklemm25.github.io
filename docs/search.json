@@ -1,45 +1,73 @@
 [
   {
-    "objectID": "resume.html",
-    "href": "resume.html",
-    "title": "Resume",
+    "objectID": "coursework.html",
+    "href": "coursework.html",
+    "title": "Coursework",
     "section": "",
-    "text": "jmklemm25@gmail.com · github.com/jmklemm25 · Download PDF"
+    "text": "Assignment\nTopic\n\n\n\n\nMini project 1\nIntroduction to R\n\n\nMini project 2\nStatistical Foundations\n\n\nMini project 3\nProbability, Sample Space, & Rules\n\n\nMini project 4\nDiscrete Random Variables\n\n\nMini project 5\nDiscrete Distributions\n\n\nMini project 6\nContinuous Random Variables\n\n\nMini project 7\nContinuous Distributions\n\n\nMini project 8\nBivariate Random Variables\n\n\nMini project 9\nBivariate Distributions and Theorems\n\n\nMini project 10\nRandom Variable Algebra\n\n\nMini project 11\nEstimations\n\n\nMini project 12\nTheorems and Rules\n\n\nMini project 13\nBasic Confidence Intervals\n\n\nMini project 14\nMore Confidence Intervals and Testing\n\n\n\n\n\n\n\nHomework Assignment 1\nHomework Assignment 2\nHomework Assignment 3\nHomework Assignment 4"
   },
   {
-    "objectID": "resume.html#education",
-    "href": "resume.html#education",
-    "title": "Resume",
-    "section": "Education",
-    "text": "Education\n\nUniversity of Oklahoma Expected Aug 2027\nMaster of Science in Applied Statistics (GPA: 4.00) Norman, Oklahoma\n\n\nRelevant Coursework: Mathematical Statistics, Applied Statistical Methods, Applied Regression Analysis, Advanced Data Analytics, Bayesian Statistics, and Advanced Statistical Methods\n\n\nColorado State University Aug 2019 – May 2022\nBachelor of Science in Biochemistry (GPA: 4.00) Fort Collins, Colorado\n\n\nRelevant Coursework: Molecular Genetics and Physical Biochemistry\n\n\nFront Range Community College Aug 2016 – May 2019\nAssociate of Science in Biology (GPA: 4.00) Fort Collins, Colorado\n\n\nRelevant Coursework: Calculus I–III and Linear Algebra"
+    "objectID": "coursework.html#math-5743-university-of-oklahoma-spring-2026",
+    "href": "coursework.html#math-5743-university-of-oklahoma-spring-2026",
+    "title": "Coursework",
+    "section": "",
+    "text": "Assignment\nTopic\n\n\n\n\nMini project 1\nIntroduction to R\n\n\nMini project 2\nStatistical Foundations\n\n\nMini project 3\nProbability, Sample Space, & Rules\n\n\nMini project 4\nDiscrete Random Variables\n\n\nMini project 5\nDiscrete Distributions\n\n\nMini project 6\nContinuous Random Variables\n\n\nMini project 7\nContinuous Distributions\n\n\nMini project 8\nBivariate Random Variables\n\n\nMini project 9\nBivariate Distributions and Theorems\n\n\nMini project 10\nRandom Variable Algebra\n\n\nMini project 11\nEstimations\n\n\nMini project 12\nTheorems and Rules\n\n\nMini project 13\nBasic Confidence Intervals\n\n\nMini project 14\nMore Confidence Intervals and Testing\n\n\n\n\n\n\n\nHomework Assignment 1\nHomework Assignment 2\nHomework Assignment 3\nHomework Assignment 4"
   },
   {
-    "objectID": "resume.html#experience",
-    "href": "resume.html#experience",
-    "title": "Resume",
-    "section": "Experience",
-    "text": "Experience\n\nColorado State University 05/26 – Present\nData Science Coordinator (Part-Time) | Less than 20 hours/week (varies) Fort Collins, CO\n\n\nConducted psychometric analyses of survey scales using exploratory and confirmatory factor analysis (EFA/CFA) and Rasch analysis to evaluate scale structure and item performance.\nContributed to survey instrument design, including recommendations on Likert response-scale format.\nDeveloped NLP and machine learning pipelines (text embeddings, UMAP, supervised classification) to organize and code open-ended survey responses, with code version-controlled in GitHub.\nTranslate analytic results into plain-language findings and draft methods sections for research manuscripts.\n\n\nUniversity of Wyoming (USDA-APHIS Contractor) 08/23 – 12/25\nResearch Associate III | 40 hours/week Laramie, WY\n\n\nBuilt and validated predictive models in R and Python for antimicrobial resistance forecasting, integrating whole-genome sequencing features with bioprocess and environmental covariates.\nPresented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.\nAssisted with quality reviews of laboratory documentation, SOPs, and records in support of NAHLN and A2LA accreditation, strengthening documentation and data traceability.\nRan routine HPAI diagnostic testing (sample processing, qPCR) and passed NAHLN proficiency testing for HPAI VetMax qPCR and AgPath subtyping assays.\n\n\nUSDA Animal and Plant Health Inspection Service 10/22 – 08/23\nBiological Science Technician | 40 hours/week Fort Collins, CO\n\n\nAutomated 4PL/5PL nonlinear curve fitting and quality-control checks in R/Python, replacing manual Excel workflows and cutting analysis time from hours to minutes; derived endpoint titers, IC50 values, and assay concordance metrics.\nSupported national SARS-CoV-2 surveillance in wildlife and calculated serostatus classifications for avian influenza serosurveillance in feral swine.\nDrafted an SOP for Sanger sequencer maintenance and a sequencing protocol for the SARS-CoV-2 S region."
+    "objectID": "coursework.html#math-4753g-university-of-oklahoma-summer-2026",
+    "href": "coursework.html#math-4753g-university-of-oklahoma-summer-2026",
+    "title": "Coursework",
+    "section": "MATH 4753G · University of Oklahoma · Summer 2026",
+    "text": "MATH 4753G · University of Oklahoma · Summer 2026\n\nLabs\n\n\n\nAssignment\nTopic\n\n\n\n\nLab 1\nR Foundations\n\n\nLab 2\nR Advanced Features\n\n\nLab 3\nR Package Making\n\n\nLab 6\nDiscrete Distributions and R\n\n\nLab 8\nBivariate Distributions and R\n\n\nLab 9\nAdvanced Shiny and Exam Preparation\n\n\nLab 10\nPoint Intervals and Estimates\n\n\nLab 11\nTests of Hypotheses Part 1\n\n\nLab 12\nTests of Hypotheses Part 2\n\n\nLab 13\nSimple Linear Regression Part 1\n\n\n\n\n\nProjects\n\n\n\nAssignment\nTopic\n\n\n\n\nProject 1\nAirline Overbooking Problem\n\n\nProject 2\nSLR and Piecewise Regression"
   },
   {
-    "objectID": "resume.html#projects",
-    "href": "resume.html#projects",
-    "title": "Resume",
-    "section": "Projects",
-    "text": "Projects\n\nAutomated Scoring of Open-Ended Responses | Python, SBERT, Hugging Face In Progress\n\n\nTraining a model on sentence embeddings to score open-ended responses on a 1–5 scale with class probabilities to flag edge cases for human review; to be released on Hugging Face as a free tool for educators.\n\n\nIntroduction to Factor Analysis with R | R, psych, lavaan Nov 2026\n\n\nWrote an R Markdown tutorial covering exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every component of the model output.\n\n\nPredicting NFL Team Performance Tiers | R, XGBoost, nflverse Dec 2026\n\n\nBuilt a team-season dataset (2018–2025, 256 team-seasons) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.\n\n\nPredicting Antimicrobial Resistance in E. coli | R, Python, WGS June 2025\n\n\nCombined automated-bioreactor evolution experiments with whole-genome sequencing to identify early genetic indicators of resistance; presented as a first-author poster at ASM Microbe 2025."
+    "objectID": "coursework.html#math-5773-university-of-oklahoma-fall-2026",
+    "href": "coursework.html#math-5773-university-of-oklahoma-fall-2026",
+    "title": "Coursework",
+    "section": "MATH 5773 · University of Oklahoma · Fall 2026",
+    "text": "MATH 5773 · University of Oklahoma · Fall 2026\nLab reports written in R Markdown. Each opens as a standalone page.\n\n\n\nAssignment\nTopic\n\n\n\n\nLab 1\nCategorical Variables and Tables\n\n\nLab 2\nMultiple Linear Regression Part 1\n\n\nLab 3\nMultiple Linear Regression Part 2\n\n\nLab 4\nMultiple Linear Regression Part 3\n\n\nLab 5\nModel Building Part 1\n\n\nLab 6\nModel Building Part 2\n\n\nLab 8\nPrinciples of Experimental Design Part 1\n\n\nLab 9\nPrinciples of Experimental Design Part 2\n\n\nLab 10\nANOVA Part 1\n\n\nLab 11\nANOVA Part 2\n\n\nLab 13\nStatistical Process and Quality Control\n\n\nProject\nAssumption Analysis and Non-Parametric Methods"
   },
   {
-    "objectID": "resume.html#technical-skills",
-    "href": "resume.html#technical-skills",
-    "title": "Resume",
-    "section": "Technical Skills",
-    "text": "Technical Skills\n\n\n\n\n\n\n\nStatistical Software & Data\nR, Python, SQL, Excel, Qualtrics, Git/GitLab/GitHub, SAS\n\n\nSurvey Research\nSurvey Data Management and Quality Control, Instrument Design, Psychometrics (EFA, CFA, Rasch Analysis), Coding of Open-Ended Responses\n\n\nStatistical Methods\nRegression, Bayesian Methods, Experimental Design, Multivariate Analysis (PCA, LDA, Factor Analysis), Machine Learning (SVM, Random Forest, XGBoost, Neural Networks), NLP (Text Embeddings, UMAP)\n\n\nResearch Communication\nManuscript Methods Sections, SOP and Protocol Writing, Conference Presentations, Good Documentation Practices\n\n\nLaboratory\nqPCR/qRT-PCR, RNA Extraction, Whole-Genome Sequencing, ELISA, sVNT, LC-MS/MS Sample Prep"
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Jason M. Klemm",
+    "section": "",
+    "text": "I’m a statistician and data scientist with a background in biochemistry. I’m working toward an M.S. in Applied Statistics at the University of Oklahoma and work part-time as a Data Science Coordinator at Colorado State University. There I analyze national survey data using factor analysis, Rasch models and NLP pipelines.\nBefore statistics, I spent several years in USDA-APHIS laboratories. I ran diagnostic testing, supported wildlife disease surveillance and built predictive models for antimicrobial resistance. That background shapes how I work: careful with data quality, focused on reproducible code, and clear about what results actually mean."
   },
   {
-    "objectID": "resume.html#publications",
-    "href": "resume.html#publications",
-    "title": "Resume",
-    "section": "Publications",
-    "text": "Publications\nChalkowski K., Miller R.S., Chandler J.C., et al., Klemm J., et al. Elevated Exposure to Influenza A Viruses in Wild Pigs (Sus scrofa), Texas, USA. Journal of Wildlife Diseases 62(1):185–191 (2026).\nBevins S.N., Chipman R.B., Beckerman S.F., et al., Klemm J., et al. SARS-CoV-2 occurrence in cervids in the United States and US territories. Scientific Reports 16:5285 (2026)."
+    "objectID": "index.html#currently",
+    "href": "index.html#currently",
+    "title": "Jason M. Klemm",
+    "section": "Currently",
+    "text": "Currently\n\nAutomated scoring of open-ended responses: training a sentence-embedding model to score written answers on a 1–5 scale, to be released free for educators on Hugging Face.\nM.S. in Applied Statistics at the University of Oklahoma, expected August 2027."
+  },
+  {
+    "objectID": "index.html#featured-work",
+    "href": "index.html#featured-work",
+    "title": "Jason M. Klemm",
+    "section": "Featured work",
+    "text": "Featured work\n\nPredicting NFL Team Performance Tiers: XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.\nIntroduction to Factor Analysis with R: a tutorial on EFA and CFA with plain-language interpretation of the model output.\nR packages and Shiny apps: packages and interactive apps I’ve built in R."
+  },
+  {
+    "objectID": "index.html#explore",
+    "href": "index.html#explore",
+    "title": "Jason M. Klemm",
+    "section": "Explore",
+    "text": "Explore\n\nProjects: longer analyses and write-ups\nCoursework: lab reports and projects from my M.S., written in R\nResume: full experience, skills and publications"
+  },
+  {
+    "objectID": "index.html#interests",
+    "href": "index.html#interests",
+    "title": "Jason M. Klemm",
+    "section": "Interests",
+    "text": "Interests\nPsychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean"
+  },
+  {
+    "objectID": "projects.html",
+    "href": "projects.html",
+    "title": "Projects",
+    "section": "",
+    "text": "Forecasting NFL Performance Tiers from Midseason Efficiency\n\n\nPredicting team performance tiers with XGBoost and nflverse play-by-play data in R\n\n\n\nJason M. Klemm\n\n\nDec 15, 2026\n\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "projects/nfl.html",
@@ -154,38 +182,45 @@
     "text": "2026 forecast\n\n\nCode\n# Retrain on everything we have (2018-2025) and forecast 2026\nfull &lt;- bind_rows(train, test)\nfc &lt;- predict_all(full, live)\n\nfc |&gt;\n  filter(model %in% c(final_name, \"Linear: record only\")) |&gt;\n  select(team, W_early, G_early, G_total, model, pred_rem, pred_final,\n         pred_tier) |&gt;\n  pivot_wider(names_from = model,\n              values_from = c(pred_rem, pred_final, pred_tier)) |&gt;\n  transmute(\n    Team = team,\n    `Wk 1-9` = paste0(W_early, \"-\", G_early - W_early),\n    `Pred. win % rest` = pct(.data[[paste0(\"pred_rem_\", final_name)]]),\n    `Proj. wins` = round(.data[[paste0(\"pred_final_\", final_name)]] * G_total, 1),\n    `Proj. tier` = .data[[paste0(\"pred_tier_\", final_name)]],\n    `Tier from record only` = .data[[\"pred_tier_Linear: record only\"]]) |&gt;\n  arrange(desc(`Proj. wins`)) |&gt;\n  kable()\n# How many teams the model and the record-only model put in different tiers\nn_disagree &lt;- fc |&gt;\n  filter(model %in% c(final_name, \"Linear: record only\")) |&gt;\n  select(team, model, pred_tier) |&gt;\n  pivot_wider(names_from = model, values_from = pred_tier) |&gt;\n  summarise(n = sum(.data[[final_name]] != .data[[\"Linear: record only\"]])) |&gt;\n  pull(n)\n\n\n\n\nTable 9: 2026 forecast from NFL Weeks 1-9, final model trained on 2018-2025. Ties count as half a win.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTeam\nWk 1-9\nPred. win % rest\nProj. wins\nProj. tier\nTier from record only\n\n\n\n\nBUF\n7-1\n71%\n13.4\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nSF\n7-1\n64%\n12.7\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nCHI\n7-2\n65%\n12.2\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nJAX\n6-2\n66%\n11.9\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nKC\n6-2\n64%\n11.8\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nCIN\n6-2\n60%\n11.4\nSuper Bowl Contender\nSuper Bowl Contender\n\n\nDEN\n7-2\n50%\n11.0\nPlayoff Caliber\nSuper Bowl Contender\n\n\nGB\n6-3\n59%\n10.7\nPlayoff Caliber\nPlayoff Caliber\n\n\nDET\n6-2\n49%\n10.4\nPlayoff Caliber\nSuper Bowl Contender\n\n\nPIT\n6-2\n49%\n10.4\nPlayoff Caliber\nSuper Bowl Contender\n\n\nMIN\n6-2\n45%\n10.1\nPlayoff Caliber\nSuper Bowl Contender\n\n\nNYG\n5.5-2.5\n49%\n9.9\nPlayoff Caliber\nPlayoff Caliber\n\n\nLA\n5-4\n57%\n9.6\nPlayoff Caliber\nPlayoff Caliber\n\n\nSEA\n5-4\n53%\n9.2\nPlayoff Caliber\nPlayoff Caliber\n\n\nNE\n5-4\n51%\n9.1\nPlayoff Caliber\nPlayoff Caliber\n\n\nBAL\n4-5\n55%\n8.4\nBubble / Wildcard\nBubble / Wildcard\n\n\nCLE\n5-4\n43%\n8.4\nBubble / Wildcard\nPlayoff Caliber\n\n\nDAL\n4-5\n49%\n8.0\nBubble / Wildcard\nBubble / Wildcard\n\n\nLV\n4-5\n46%\n7.7\nBubble / Wildcard\nBubble / Wildcard\n\n\nARI\n3-6\n52%\n7.2\nBubble / Wildcard\nRebuilding\n\n\nNO\n3-5\n46%\n7.1\nBubble / Wildcard\nBubble / Wildcard\n\n\nCAR\n3-5\n43%\n6.9\nRebuilding\nBubble / Wildcard\n\n\nHOU\n3-5\n39%\n6.5\nRebuilding\nBubble / Wildcard\n\n\nNYJ\n2-7\n56%\n6.5\nRebuilding\nRebuilding\n\n\nATL\n3-6\n40%\n6.2\nRebuilding\nRebuilding\n\n\nTB\n3-6\n39%\n6.1\nRebuilding\nRebuilding\n\n\nWAS\n2.5-5.5\n41%\n6.1\nRebuilding\nRebuilding\n\n\nPHI\n2-7\n46%\n5.7\nRebuilding\nRebuilding\n\n\nIND\n2-7\n43%\n5.5\nRebuilding\nRebuilding\n\n\nMIA\n1-7\n40%\n4.6\nRebuilding\nRebuilding\n\n\nTEN\n1-7\n40%\n4.6\nRebuilding\nRebuilding\n\n\nLAC\n0-8\n36%\n3.2\nRebuilding\nRebuilding\n\n\n\n\n\n\n\n\nFor 2026 the model was refit on all eight completed seasons (2018-2025) with the same settings. Table 9 lists each team’s projected wins and tier. The last column comes from the record-only linear model, which already pulls records toward .500. Disagreements between the two columns therefore show what EPA adds, not just regression to the mean. The two disagree on the tier of 8 of 32 teams. Those are the teams whose efficiency says their record is misleading, and they are the most informative test of the model when the season ends."
   },
   {
-    "objectID": "projects.html",
-    "href": "projects.html",
-    "title": "Projects",
+    "objectID": "resume.html",
+    "href": "resume.html",
+    "title": "Resume",
     "section": "",
-    "text": "Forecasting NFL Performance Tiers from Midseason Efficiency\n\n\nPredicting team performance tiers with XGBoost and nflverse play-by-play data in R\n\n\n\nJason M. Klemm\n\n\nDec 15, 2026\n\n\n\n\n\n\nNo matching items"
+    "text": "jmklemm25@gmail.com · github.com/jmklemm25 · Download PDF"
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Jason M. Klemm",
-    "section": "",
-    "text": "I’m a statistician and data scientist with a background in biochemistry. I’m finishing an M.S. in Applied Statistics at the University of Oklahoma and working part-time as a Data Science Coordinator at Colorado State University. There I analyze national survey data using factor analysis, Rasch models and NLP pipelines.\nBefore statistics, I spent several years in USDA-APHIS laboratories. I ran diagnostic testing, supported wildlife disease surveillance and built predictive models for antimicrobial resistance. That background shapes how I work: careful with data quality, focused on reproducible code, and clear about what results actually mean.\n\n\n\nAutomated scoring of open-ended responses: training a sentence-embedding model to score written answers on a 1–5 scale, to be released free for educators on Hugging Face.\nM.S. in Applied Statistics at the University of Oklahoma, expected August 2027.\n\n\n\n\n\nPredicting NFL Team Performance Tiers: XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.\nIntroduction to Factor Analysis with R: a tutorial on EFA and CFA with plain-language interpretation of the model output.\n\nSee all projects or the full resume.\n\n\n\nPsychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean"
+    "objectID": "resume.html#education",
+    "href": "resume.html#education",
+    "title": "Resume",
+    "section": "Education",
+    "text": "Education\n\nUniversity of Oklahoma Expected Aug 2027\nMaster of Science in Applied Statistics (GPA: 4.00) Norman, Oklahoma\n\n\nRelevant Coursework: Mathematical Statistics, Applied Statistical Methods, Applied Regression Analysis, Advanced Data Analytics, Bayesian Statistics, and Advanced Statistical Methods\n\n\nColorado State University Aug 2019 – May 2022\nBachelor of Science in Biochemistry (GPA: 4.00) Fort Collins, Colorado\n\n\nRelevant Coursework: Molecular Genetics and Physical Biochemistry\n\n\nFront Range Community College Aug 2016 – May 2019\nAssociate of Science in Biology (GPA: 4.00) Fort Collins, Colorado\n\n\nRelevant Coursework: Calculus I–III and Linear Algebra"
   },
   {
-    "objectID": "index.html#currently",
-    "href": "index.html#currently",
-    "title": "Jason M. Klemm",
-    "section": "",
-    "text": "Automated scoring of open-ended responses: training a sentence-embedding model to score written answers on a 1–5 scale, to be released free for educators on Hugging Face.\nM.S. in Applied Statistics at the University of Oklahoma, expected August 2027."
+    "objectID": "resume.html#experience",
+    "href": "resume.html#experience",
+    "title": "Resume",
+    "section": "Experience",
+    "text": "Experience\n\nColorado State University 05/26 – Present\nData Science Coordinator (Part-Time) | Less than 20 hours/week (varies) Fort Collins, CO\n\n\nConducted psychometric analyses of survey scales using exploratory and confirmatory factor analysis (EFA/CFA) and Rasch analysis to evaluate scale structure and item performance.\nContributed to survey instrument design, including recommendations on Likert response-scale format.\nDeveloped NLP and machine learning pipelines (text embeddings, UMAP, supervised classification) to organize and code open-ended survey responses, with code version-controlled in GitHub.\nTranslate analytic results into plain-language findings and draft methods sections for research manuscripts.\n\n\nUniversity of Wyoming (USDA-APHIS Contractor) 08/23 – 12/25\nResearch Associate III | 40 hours/week Laramie, WY\n\n\nBuilt and validated predictive models in R and Python for antimicrobial resistance forecasting, integrating whole-genome sequencing features with bioprocess and environmental covariates.\nPresented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.\nAssisted with quality reviews of laboratory documentation, SOPs, and records in support of NAHLN and A2LA accreditation, strengthening documentation and data traceability.\nRan routine HPAI diagnostic testing (sample processing, qPCR) and passed NAHLN proficiency testing for HPAI VetMax qPCR and AgPath subtyping assays.\n\n\nUSDA Animal and Plant Health Inspection Service 10/22 – 08/23\nBiological Science Technician | 40 hours/week Fort Collins, CO\n\n\nAutomated 4PL/5PL nonlinear curve fitting and quality-control checks in R/Python, replacing manual Excel workflows and cutting analysis time from hours to minutes; derived endpoint titers, IC50 values, and assay concordance metrics.\nSupported national SARS-CoV-2 surveillance in wildlife and calculated serostatus classifications for avian influenza serosurveillance in feral swine.\nDrafted an SOP for Sanger sequencer maintenance and a sequencing protocol for the SARS-CoV-2 S region."
   },
   {
-    "objectID": "index.html#featured-work",
-    "href": "index.html#featured-work",
-    "title": "Jason M. Klemm",
-    "section": "",
-    "text": "Predicting NFL Team Performance Tiers: XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.\nIntroduction to Factor Analysis with R: a tutorial on EFA and CFA with plain-language interpretation of the model output.\n\nSee all projects or the full resume."
+    "objectID": "resume.html#projects",
+    "href": "resume.html#projects",
+    "title": "Resume",
+    "section": "Projects",
+    "text": "Projects\n\nAutomated Scoring of Open-Ended Responses | Python, SBERT, Hugging Face In Progress\n\n\nTraining a model on sentence embeddings to score open-ended responses on a 1–5 scale with class probabilities to flag edge cases for human review; to be released on Hugging Face as a free tool for educators.\n\n\nIntroduction to Factor Analysis with R | R, psych, lavaan Nov 2026\n\n\nWrote an R Markdown tutorial covering exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every component of the model output.\n\n\nPredicting NFL Team Performance Tiers | R, XGBoost, nflverse Dec 2026\n\n\nBuilt a team-season dataset (2018–2025, 256 team-seasons) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.\n\n\nPredicting Antimicrobial Resistance in E. coli | R, Python, WGS June 2025\n\n\nCombined automated-bioreactor evolution experiments with whole-genome sequencing to identify early genetic indicators of resistance; presented as a first-author poster at ASM Microbe 2025."
   },
   {
-    "objectID": "index.html#interests",
-    "href": "index.html#interests",
-    "title": "Jason M. Klemm",
-    "section": "",
-    "text": "Psychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean"
+    "objectID": "resume.html#technical-skills",
+    "href": "resume.html#technical-skills",
+    "title": "Resume",
+    "section": "Technical Skills",
+    "text": "Technical Skills\n\n\n\n\n\n\n\nStatistical Software & Data\nR, Python, SQL, Excel, Qualtrics, Git/GitLab/GitHub, SAS\n\n\nSurvey Research\nSurvey Data Management and Quality Control, Instrument Design, Psychometrics (EFA, CFA, Rasch Analysis), Coding of Open-Ended Responses\n\n\nStatistical Methods\nRegression, Bayesian Methods, Experimental Design, Multivariate Analysis (PCA, LDA, Factor Analysis), Machine Learning (SVM, Random Forest, XGBoost, Neural Networks), NLP (Text Embeddings, UMAP)\n\n\nResearch Communication\nManuscript Methods Sections, SOP and Protocol Writing, Conference Presentations, Good Documentation Practices\n\n\nLaboratory\nqPCR/qRT-PCR, RNA Extraction, Whole-Genome Sequencing, ELISA, sVNT, LC-MS/MS Sample Prep"
+  },
+  {
+    "objectID": "resume.html#publications",
+    "href": "resume.html#publications",
+    "title": "Resume",
+    "section": "Publications",
+    "text": "Publications\nChalkowski K., Miller R.S., Chandler J.C., et al., Klemm J., et al. Elevated Exposure to Influenza A Viruses in Wild Pigs (Sus scrofa), Texas, USA. Journal of Wildlife Diseases 62(1):185–191 (2026).\nBevins S.N., Chipman R.B., Beckerman S.F., et al., Klemm J., et al. SARS-CoV-2 occurrence in cervids in the United States and US territories. Scientific Reports 16:5285 (2026)."
   }
 ]

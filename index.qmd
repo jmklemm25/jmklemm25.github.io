@@ -16,11 +16,11 @@ about:
     - icon: file-earmark-pdf
       text: Resume
       href: resume.pdf
+    - text: Coursework
+      href: coursework.qmd
 ---
 
-::: {.home-text}
-
-I'm a statistician and data scientist with a background in biochemistry. I'm finishing an M.S. in Applied Statistics at the University of Oklahoma and working part-time as a Data Science Coordinator at Colorado State University. There I analyze national survey data using factor analysis, Rasch models and NLP pipelines.
+I'm a statistician and data scientist with a background in biochemistry. I'm working toward an M.S. in Applied Statistics at the University of Oklahoma and work part-time as a Data Science Coordinator at Colorado State University. There I analyze national survey data using factor analysis, Rasch models and NLP pipelines.
 
 Before statistics, I spent several years in USDA-APHIS laboratories. I ran diagnostic testing, supported wildlife disease surveillance and built predictive models for antimicrobial resistance. That background shapes how I work: careful with data quality, focused on reproducible code, and clear about what results actually mean.
 
@@ -33,11 +33,14 @@ Before statistics, I spent several years in USDA-APHIS laboratories. I ran diagn
 
 - [**Predicting NFL Team Performance Tiers**](projects/nfl.qmd): XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.
 - **Introduction to Factor Analysis with R:** a tutorial on EFA and CFA with plain-language interpretation of the model output.
+- [**R packages and Shiny apps**](https://github.com/jmklemm25/r-packages): packages and interactive apps I've built in R.
 
-See all [projects](projects.qmd) or the full [resume](resume.qmd).
+## Explore
+
+- [Projects](projects.qmd): longer analyses and write-ups
+- [Coursework](coursework.qmd): lab reports and projects from my M.S., written in R
+- [Resume](resume.qmd): full experience, skills and publications
 
 ## Interests
 
 Psychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean
-
-:::

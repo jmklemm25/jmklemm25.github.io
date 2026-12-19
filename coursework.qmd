@@ -1,0 +1,73 @@
+---
+title: "Coursework"
+---
+## MATH 5743 · University of Oklahoma · Spring 2026
+
+### Mini projects
+
+| Assignment | Topic |
+|:--|:--|
+| [Mini project 1](coursework/math5743/Mini_project_1_JMK_20260125.html){target="_blank"} | Introduction to R |
+| [Mini project 2](coursework/math5743/Mini_project_2_JMK.html){target="_blank"} | Statistical Foundations |
+| [Mini project 3](coursework/math5743/Mini_project_3_JMK.html){target="_blank"} | Probability, Sample Space, & Rules |
+| [Mini project 4](coursework/math5743/Mini_project_4_JMK.html){target="_blank"} | Discrete Random Variables |
+| [Mini project 5](coursework/math5743/Mini_project_5_JMK.html){target="_blank"} | Discrete Distributions |
+| [Mini project 6](coursework/math5743/Mini_project_6_JMK.html){target="_blank"} | Continuous Random Variables |
+| [Mini project 7](coursework/math5743/Mini_project_7_JMK.html){target="_blank"} | Continuous Distributions |
+| [Mini project 8](coursework/math5743/Mini_project_8_JMK.html){target="_blank"} | Bivariate Random Variables |
+| [Mini project 9](coursework/math5743/Mini_project_9_JMK.html){target="_blank"} | Bivariate Distributions and Theorems |
+| [Mini project 10](coursework/math5743/Mini_project_10_JMK.html){target="_blank"} | Random Variable Algebra |
+| [Mini project 11](coursework/math5743/Mini_project_11_JMK.html){target="_blank"} | Estimations |
+| [Mini project 12](coursework/math5743/Mini_project_12_JMK.html){target="_blank"} | Theorems and Rules |
+| [Mini project 13](coursework/math5743/Mini_project_13_JMK.html){target="_blank"} | Basic Confidence Intervals |
+| [Mini project 14](coursework/math5743/Mini_project_14_JMK.html){target="_blank"} | More Confidence Intervals and Testing |
+
+### Homework
+
+- [Homework Assignment 1](coursework/math5743/HOMEWORK_1_JMK.html){target="_blank"}
+- [Homework Assignment 2](coursework/math5743/HOMEWORK_2.html){target="_blank"}
+- [Homework Assignment 3](coursework/math5743/HOMEWORK_3.html){target="_blank"}
+- [Homework Assignment 4](coursework/math5743/HOMEWORK_4.html){target="_blank"}
+
+## MATH 4753G · University of Oklahoma · Summer 2026
+
+### Labs
+
+| Assignment | Topic |
+|:--|:--|
+| [Lab 1](coursework/math4753g/Lab1_JMK.html){target="_blank"} | R Foundations |
+| [Lab 2](coursework/math4753g/Lab2_JMK.html){target="_blank"} | R Advanced Features |
+| [Lab 3](coursework/math4753g/Lab3_JMK.html){target="_blank"} | R Package Making |
+| [Lab 6](coursework/math4753g/Lab6_JMK.html){target="_blank"} | Discrete Distributions and R |
+| [Lab 8](coursework/math4753g/Lab_8_JMK.html){target="_blank"} | Bivariate Distributions and R |
+| [Lab 9](coursework/math4753g/Lab_9_JMK.html){target="_blank"} | Advanced Shiny and Exam Preparation |
+| [Lab 10](coursework/math4753g/Lab_10_JMK.html){target="_blank"} | Point Intervals and Estimates |
+| [Lab 11](coursework/math4753g/Lab_11_JMK.html){target="_blank"} | Tests of Hypotheses Part 1 |
+| [Lab 12](coursework/math4753g/Lab_12_JMK.html){target="_blank"} | Tests of Hypotheses Part 2 |
+| [Lab 13](coursework/math4753g/Lab_13_JMK.html){target="_blank"} | Simple Linear Regression Part 1 |
+
+### Projects
+
+| Assignment | Topic |
+|:--|:--|
+| [Project 1](coursework/math4753g/Project_1_JMK.html){target="_blank"} | Airline Overbooking Problem |
+| [Project 2](coursework/math4753g/Project_2_JMK.html){target="_blank"} | SLR and Piecewise Regression |
+
+## MATH 5773 · University of Oklahoma · Fall 2026
+
+Lab reports written in R Markdown. Each opens as a standalone page.
+
+| Assignment | Topic |
+|:--|:--|
+| [Lab 1](coursework/math5773/Lab1_JMK.html){target="_blank"} | Categorical Variables and Tables |
+| [Lab 2](coursework/math5773/Lab2_JMK.html){target="_blank"} | Multiple Linear Regression Part 1 |
+| [Lab 3](coursework/math5773/Lab3_JMK.html){target="_blank"} | Multiple Linear Regression Part 2 |
+| [Lab 4](coursework/math5773/Lab4_JMK.html){target="_blank"} | Multiple Linear Regression Part 3 |
+| [Lab 5](coursework/math5773/Lab5_JMK.html){target="_blank"} | Model Building Part 1 |
+| [Lab 6](coursework/math5773/Lab6_JMK.html){target="_blank"} | Model Building Part 2 |
+| [Lab 8](coursework/math5773/Lab8_JMK.html){target="_blank"} | Principles of Experimental Design Part 1 |
+| [Lab 9](coursework/math5773/Lab9_JMK.html){target="_blank"} | Principles of Experimental Design Part 2 |
+| [Lab 10](coursework/math5773/Lab10_JMK.html){target="_blank"} | ANOVA Part 1 |
+| [Lab 11](coursework/math5773/Lab11_JMK.html){target="_blank"} | ANOVA Part 2 |
+| [Lab 13](coursework/math5773/Lab13_JMK.html){target="_blank"} | Statistical Process and Quality Control |
+| [Project](coursework/math5773/Project_JMK.html){target="_blank"} | Assumption Analysis and Non-Parametric Methods |

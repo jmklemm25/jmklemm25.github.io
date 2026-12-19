@@ -3,6 +3,7 @@ project:
   output-dir: docs
   resources:
     - resume.pdf
+    - coursework/**/*.html
 execute:
   freeze: auto
 website:
@@ -15,6 +16,8 @@ website:
         href: resume.qmd
       - text: Projects
         href: projects.qmd
+      - text: Coursework
+        href: coursework.qmd
     right:
       - icon: github
         href: https://github.com/jmklemm25
