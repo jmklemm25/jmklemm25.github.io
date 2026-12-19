@@ -76,13 +76,13 @@ toc-location: right
 - Training a model on sentence embeddings to score open-ended responses on a 1–5 scale with class probabilities to flag edge cases for human review; to be released on Hugging Face as a free tool for educators.
 
 ::: {.entry}
-[**Introduction to Factor Analysis with R** \| *R, psych, lavaan*]{.what} [Nov 2026]{.when}
+[**[Introduction to Factor Analysis with R](projects/intro2fa/intro2fa.qmd)** \| *R, psych, lavaan*]{.what} [Nov 2026]{.when}
 :::
 
 - Wrote an R Markdown tutorial covering exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every component of the model output.
 
 ::: {.entry}
-[**[Predicting NFL Team Performance Tiers](projects/nfl.qmd)** \| *R, XGBoost, nflverse*]{.what} [Dec 2026]{.when}
+[**[Predicting NFL Team Performance Tiers](projects/nfl/nfl.qmd)** \| *R, XGBoost, nflverse*]{.what} [Dec 2026]{.when}
 :::
 
 - Built a team-season dataset (2018–2025, 256 team-seasons) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.

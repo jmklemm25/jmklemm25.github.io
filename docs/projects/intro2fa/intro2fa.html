@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Jason M. Klemm">
+<meta name="dcterms.date" content="2026-11-23">
+<meta name="description" content="A tutorial on exploratory and confirmatory factor analysis with psych and lavaan, with plain-language interpretation of the output">
+
+<title>Introduction to Factor Analysis with R – Jason M. Klemm</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-c23b89d860063181c4cd0a26f2db823e.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Jason M. Klemm</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../resume.html"> 
+<span class="menu-text">Resume</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../projects.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../coursework.html"> 
+<span class="menu-text">Coursework</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jmklemm25"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#background-and-theory" id="toc-background-and-theory" class="nav-link active" data-scroll-target="#background-and-theory">Background and Theory</a>
+  <ul class="collapse">
+  <li><a href="#general-model-definition" id="toc-general-model-definition" class="nav-link" data-scroll-target="#general-model-definition">General Model Definition</a>
+  <ul class="collapse">
+  <li><a href="#orthogonal-model" id="toc-orthogonal-model" class="nav-link" data-scroll-target="#orthogonal-model">Orthogonal Model</a></li>
+  <li><a href="#non-orthogonal-model-definition" id="toc-non-orthogonal-model-definition" class="nav-link" data-scroll-target="#non-orthogonal-model-definition">Non-Orthogonal Model Definition</a></li>
+  </ul></li>
+  <li><a href="#types-of-factor-analysis" id="toc-types-of-factor-analysis" class="nav-link" data-scroll-target="#types-of-factor-analysis">Types of Factor Analysis</a></li>
+  <li><a href="#parameters-and-metrics" id="toc-parameters-and-metrics" class="nav-link" data-scroll-target="#parameters-and-metrics">Parameters and Metrics</a></li>
+  <li><a href="#computations" id="toc-computations" class="nav-link" data-scroll-target="#computations">Computations</a></li>
+  </ul></li>
+  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a>
+  <ul class="collapse">
+  <li><a href="#efa-using-psych" id="toc-efa-using-psych" class="nav-link" data-scroll-target="#efa-using-psych">EFA Using <code>psych</code></a></li>
+  <li><a href="#cfa-using-lavaan-and-semplot" id="toc-cfa-using-lavaan-and-semplot" class="nav-link" data-scroll-target="#cfa-using-lavaan-and-semplot">CFA Using <code>lavaan</code> and <code>semPlot</code></a>
+  <ul class="collapse">
+  <li><a href="#improving-the-model-with-modification-indices" id="toc-improving-the-model-with-modification-indices" class="nav-link" data-scroll-target="#improving-the-model-with-modification-indices">Improving the Model with Modification Indices</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix">Appendix</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Introduction to Factor Analysis with R</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">R</div>
+    <div class="quarto-category">psychometrics</div>
+    <div class="quarto-category">tutorial</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    A tutorial on exploratory and confirmatory factor analysis with psych and lavaan, with plain-language interpretation of the output
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Jason M. Klemm </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 23, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="background-and-theory" class="level1">
+<h1>Background and Theory</h1>
+<p>Factor analysis is a statistical technique used to describe the variability among observed variables in terms of a set of unobserved variables that are called factors, or latent factors, that are typically lower in number than the observed variables. For example, imagine you collected test score data across ten subjects for <span class="math inline">\(n\)</span> students. Although the ten test scores themselves describe the variability in students’ performance, there is the potential that a smaller number of underlying latent factors drive each student’s scores. Because these factors cannot be measured directly, they must be inferred from the patterns of correlation among the observed scores. For instance, a set of hypothesized factors could be:</p>
+<ul>
+<li><p><strong><em>Verbal Ability</em></strong>: The student’s facility with reading, writing, and language.</p></li>
+<li><p><strong><em>Quantitative Ability</em></strong>: The student’s facility with numbers and mathematical reasoning.</p></li>
+<li><p><strong><em>Motivation</em></strong>: How invested the student is in learning and performing well.</p></li>
+<li><p><strong><em>Test Anxiety</em></strong>: How much stress the student experiences in testing situations.</p></li>
+</ul>
+<p>This list is not exhaustive and is subjective, but it illustrates the idea that a few latent factors can be used to describe the variability in many observed variables. For example, we would expect students’ English, history, and literature scores to correlate strongly with one another because they share a common dependence on verbal ability.</p>
+<section id="general-model-definition" class="level2">
+<h2 class="anchored" data-anchor-id="general-model-definition">General Model Definition</h2>
+<p>The factor analysis model is used to explain a set of <span class="math inline">\(p\)</span> observed variables measured on a sample of <span class="math inline">\(n\)</span> subjects with <span class="math inline">\(k\)</span> common latent factors, where <span class="math inline">\(k &lt;p\)</span> (we have fewer latent factors than observed variables). Each of the <span class="math inline">\(n\)</span> subjects has its own score on each of the <span class="math inline">\(k\)</span> latent factors, and these factors are related to the observed variables by the <strong><em>factor loading matrix</em></strong> (<span class="math inline">\(L\in \mathbb{R}^{p \times k}\)</span>). For a single variable on a single subject this can be written as the following linear combination:</p>
+<p><span class="math display">\[x_{i,m} - \mu_i = \ell_{i,1}f_{1,m} + \cdots + \ell_{i,k}f_{k,m} + \epsilon_{i,m}\]</span></p>
+<p>where:</p>
+<ul>
+<li><p><span class="math inline">\(x_{i,m}\)</span> is the value of the <span class="math inline">\(i\)</span>th variable for the <span class="math inline">\(m\)</span>th subject.</p></li>
+<li><p><span class="math inline">\(\mu_i\)</span> is the mean of the <span class="math inline">\(i\)</span>th variable.</p></li>
+<li><p><span class="math inline">\(\ell_{i,j}\)</span> is the loading of the <span class="math inline">\(i\)</span>th variable on the <span class="math inline">\(j\)</span>th factor.</p></li>
+<li><p><span class="math inline">\(f_{j,m}\)</span> is the value (score) of the <span class="math inline">\(j\)</span>th factor for the <span class="math inline">\(m\)</span>th subject.</p></li>
+<li><p><span class="math inline">\(\epsilon_{i,m}\)</span> is the error (unique factor) for the <span class="math inline">\(i\)</span>th variable and <span class="math inline">\(m\)</span>th subject, with a mean of zero and finite variance.</p></li>
+</ul>
+<p>with:</p>
+<ul>
+<li><p><span class="math inline">\(p\)</span> as the total number of observed variables.</p></li>
+<li><p><span class="math inline">\(n\)</span> as the total number of subjects (sample size).</p></li>
+<li><p><span class="math inline">\(k\)</span> as the total number of latent factors</p></li>
+<li><p><span class="math inline">\(i\)</span> as the index of <span class="math inline">\(1,\ldots,p\)</span>.</p></li>
+<li><p><span class="math inline">\(m\)</span> as the index of <span class="math inline">\(1,\ldots,n\)</span>.</p></li>
+<li><p><span class="math inline">\(j\)</span> as the index of <span class="math inline">\(1,\ldots,k\)</span>.</p></li>
+</ul>
+<p>This model can also be written in matrix notation as follows:</p>
+<p><span class="math display">\[\boldsymbol{X} - \boldsymbol{M} = \boldsymbol{L}\boldsymbol{F} + \boldsymbol{\epsilon}\]</span></p>
+<p>where:</p>
+<ul>
+<li><p><span class="math inline">\(\boldsymbol{X}\in \mathbb{R}^{p \times n }\)</span> is the data matrix (one row per variable, one column per subject).</p></li>
+<li><p><span class="math inline">\(\boldsymbol{M}\in \mathbb{R}^{p \times n }\)</span> is the matrix of variable means (each column is <span class="math inline">\(\boldsymbol{\mu}\)</span>).</p></li>
+<li><p><span class="math inline">\(\boldsymbol{L}\in \mathbb{R}^{p \times k }\)</span> is the factor loading matrix.</p></li>
+<li><p><span class="math inline">\(\boldsymbol{F}\in \mathbb{R}^{k \times n }\)</span> is the latent factor value matrix</p></li>
+<li><p><span class="math inline">\(\boldsymbol{\epsilon}\in \mathbb{R}^{p \times n }\)</span> is the matrix of errors (unique factors).</p></li>
+</ul>
+<p>Additionally if we standardize our observed data to <span class="math inline">\(z\)</span>-scores with a mean of <span class="math inline">\(0\)</span> and variance of <span class="math inline">\(1\)</span> we can represent this model simply as:</p>
+<p><span class="math display">\[\boldsymbol{Z} = \boldsymbol{L}\boldsymbol{F} + \boldsymbol{\epsilon}\]</span></p>
+<p>in which case <span class="math inline">\(\Sigma\)</span> below is the correlation matrix of the observed variables.</p>
+<section id="orthogonal-model" class="level3">
+<h3 class="anchored" data-anchor-id="orthogonal-model">Orthogonal Model</h3>
+<p>This model assumes uncorrelated factors.</p>
+<section id="assumptions-for-f" class="level4">
+<h4 class="anchored" data-anchor-id="assumptions-for-f">Assumptions for <span class="math inline">\(F\)</span></h4>
+<p>There are assumptions that must be made with respect to <span class="math inline">\(\boldsymbol{F}\)</span> and <span class="math inline">\(\boldsymbol{\epsilon}\)</span> for this model in factor analysis:</p>
+<ol type="1">
+<li><span class="math inline">\(\boldsymbol{F}\)</span> and <span class="math inline">\(\boldsymbol{\epsilon}\)</span> are independent.</li>
+<li><span class="math inline">\(E(\boldsymbol{F}) = 0\)</span> meaning that it has a mean of <span class="math inline">\(0\)</span>.</li>
+<li><span class="math inline">\(Cov(\boldsymbol{F}) = I\)</span> where factors are orthogonal (uncorrelated) and <span class="math inline">\(I\)</span> is the identity matrix.</li>
+<li><span class="math inline">\(E(\boldsymbol{\epsilon}) = 0\)</span> and <span class="math inline">\(Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}\)</span>, where <span class="math inline">\(\boldsymbol{\Psi}\)</span> is a <strong><em>diagonal</em></strong> matrix. In other words, the errors are uncorrelated with each other, so all of the covariance between the observed variables must come from the common factors.</li>
+</ol>
+</section>
+<section id="covariance" class="level4">
+<h4 class="anchored" data-anchor-id="covariance">Covariance</h4>
+<p>The covariance of this model with the previous assumptions can be represented as follows:</p>
+<p><span class="math display">\[Cov(\boldsymbol{X} - \boldsymbol{M}) = \Sigma \longrightarrow \Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon}) \]</span></p>
+<p>where this can be simplified (using the independence of <span class="math inline">\(\boldsymbol{F}\)</span> and <span class="math inline">\(\boldsymbol{\epsilon}\)</span>):</p>
+<p><span class="math display">\[\Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon})  = Cov(\boldsymbol{LF}) + Cov(\boldsymbol{\epsilon}) = \boldsymbol{L}Cov(\boldsymbol{F})\boldsymbol{L}' + Cov(\boldsymbol{\epsilon})\]</span></p>
+<p>finally ending with:</p>
+<p><span class="math display">\[\Sigma = \boldsymbol{L}\boldsymbol{L}' + \boldsymbol{\Psi}\]</span></p>
+<p>where <span class="math inline">\(Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}\)</span>, and since <span class="math inline">\(Cov(\boldsymbol{F}) = I\)</span> it drops out. Because <span class="math inline">\(\boldsymbol{\Psi}\)</span> is diagonal, the off-diagonal elements of <span class="math inline">\(\Sigma\)</span> (the covariances between variables) are explained entirely by <span class="math inline">\(\boldsymbol{L}\boldsymbol{L}'\)</span>, while each diagonal element (a variable’s variance) is split into a shared part (the communality) and a unique part (<span class="math inline">\(\psi_i\)</span>).</p>
+</section>
+</section>
+<section id="non-orthogonal-model-definition" class="level3">
+<h3 class="anchored" data-anchor-id="non-orthogonal-model-definition">Non-Orthogonal Model Definition</h3>
+<p>This model assumes correlated factors.</p>
+<section id="assumptions-for-f-1" class="level4">
+<h4 class="anchored" data-anchor-id="assumptions-for-f-1">Assumptions for <span class="math inline">\(F\)</span></h4>
+<p>There are assumptions that must be made with respect to <span class="math inline">\(\boldsymbol{F}\)</span> and <span class="math inline">\(\boldsymbol{\epsilon}\)</span> for this model in factor analysis:</p>
+<ol type="1">
+<li><span class="math inline">\(\boldsymbol{F}\)</span> and <span class="math inline">\(\boldsymbol{\epsilon}\)</span> are independent.</li>
+<li><span class="math inline">\(E(\boldsymbol{F}) = 0\)</span> meaning that it has a mean of <span class="math inline">\(0\)</span>.</li>
+<li><span class="math inline">\(Cov(\boldsymbol{F}) = \boldsymbol{\Phi}\)</span> where factors are non-orthogonal (correlated). The factors are still scaled to have unit variance, so <span class="math inline">\(\boldsymbol{\Phi}\)</span> has <span class="math inline">\(1\)</span>s on its diagonal and is the matrix of factor correlations.</li>
+<li><span class="math inline">\(E(\boldsymbol{\epsilon}) = 0\)</span> and <span class="math inline">\(Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}\)</span>, where <span class="math inline">\(\boldsymbol{\Psi}\)</span> is diagonal (uncorrelated errors).</li>
+</ol>
+</section>
+<section id="covariance-1" class="level4">
+<h4 class="anchored" data-anchor-id="covariance-1">Covariance</h4>
+<p>The covariance of this model with the previous assumptions can be represented as follows:</p>
+<p><span class="math display">\[Cov(\boldsymbol{X} - \boldsymbol{M}) = \Sigma \longrightarrow \Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon}) \]</span></p>
+<p>where this can be simplified:</p>
+<p><span class="math display">\[\Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon})  = Cov(\boldsymbol{LF}) + Cov(\boldsymbol{\epsilon}) = \boldsymbol{L}Cov(\boldsymbol{F})\boldsymbol{L}' + Cov(\boldsymbol{\epsilon})\]</span></p>
+<p>finally ending with:</p>
+<p><span class="math display">\[\Sigma = \boldsymbol{L}\boldsymbol{\Phi}\boldsymbol{L}' + \boldsymbol{\Psi}\]</span></p>
+<p>where <span class="math inline">\(Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}\)</span> and <span class="math inline">\(Cov(\boldsymbol{F}) = \boldsymbol{\Phi}\)</span>. Note that the orthogonal model is just the special case where <span class="math inline">\(\boldsymbol{\Phi} = I\)</span>.</p>
+</section>
+</section>
+</section>
+<section id="types-of-factor-analysis" class="level2">
+<h2 class="anchored" data-anchor-id="types-of-factor-analysis">Types of Factor Analysis</h2>
+<ul>
+<li><strong>Exploratory Factor Analysis (EFA)</strong>
+<ul>
+<li><strong>Purpose:</strong> Used when you do not have a strong, predetermined theory about how your variables group together. It allows the data to “speak for itself” to uncover underlying latent constructs or dimensions.</li>
+<li><strong>Key Uses:</strong> Identifying underlying groupings, reducing data dimensionality, and generating new hypotheses or theories about data structure.</li>
+<li><strong>Considerations:</strong> Determining the number of factors to retain (using Eigenvalues, Scree plots, or Parallel Analysis), choosing an extraction method (e.g., Maximum Likelihood, Principal Axis Factoring), and applying factor rotation (orthogonal vs.&nbsp;oblique) to make the structure interpretable.</li>
+</ul></li>
+<li><strong>Confirmatory Factor Analysis (CFA)</strong>
+<ul>
+<li><strong>Purpose:</strong> Used when you have a specific, theory-driven hypothesis or a pre-existing model about how observed variables map onto latent factors.</li>
+<li><strong>Key Uses:</strong> Testing whether a hypothesized model fits new data, validating psychological scales or surveys, and comparing competing theoretical models.</li>
+<li><strong>Considerations:</strong> Specifying exact paths (which variables load onto which factors and which errors may correlate), estimating model parameters, and evaluating model fit using indices like RMSEA, SRMR, and CFI to see if the data supports the theoretical structure.</li>
+</ul></li>
+</ul>
+</section>
+<section id="parameters-and-metrics" class="level2">
+<h2 class="anchored" data-anchor-id="parameters-and-metrics">Parameters and Metrics</h2>
+<p>The foundation of factor analysis is built upon variance and covariance, which measure the variability within and between the variables respectively. In addition to this, factor analysis relies on spectral theory, which is the study of Eigenvectors and Eigenvalues of a matrix. More information about spectral theory and statistical theory can be found in the textbooks listed in the appendix<span class="citation" data-cites="kuttler2023 Mendenhall2016"><sup><a href="#ref-kuttler2023" role="doc-biblioref">1</a>,<a href="#ref-Mendenhall2016" role="doc-biblioref">2</a></sup></span>, but for our intents and purposes this theory will be applied to extract the magnitude of variability along each dimension of our data when constructed into a correlation matrix (a covariance matrix of <span class="math inline">\(z\)</span> standardized values). The Eigenvectors give the directions (dimensions) in the data and the Eigenvalues give the amount of variability along each of those directions. In principal component analysis the Eigenvectors <em>are</em> the components; in factor analysis they are used as a starting point for estimating the loading matrix <span class="math inline">\(\boldsymbol{L}\)</span> (for example, in the principal factor method the loadings are <span class="math inline">\(\ell_{\cdot j} = \sqrt{\lambda_j}\,\boldsymbol{e}_j\)</span>), and the Eigenvalues are used to help decide how many factors to keep.</p>
+<p>Below are a list of important metrics and parameters used in factor analyses and what they mean:</p>
+<ul>
+<li><p><strong>Communality (</strong><span class="math inline">\(h^2\)</span>): The proportion of variance that a given observed variable shares with all other variables in the model, explained by the retained latent factors combined.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(h_i^2 = 1 - u_i^2\)</span> <em>(and for orthogonal factors:</em> <span class="math inline">\(h_i^2 = \sum_{j=1}^{k} \ell_{ij}^2\)</span>)</li>
+</ul></li>
+<li><p><strong>Factor Loadings (</strong><span class="math inline">\(\ell\)</span>): Coefficients that measure the strength and direction of the relationship between a latent factor and a specific observed variable. For orthogonal factors and standardized data the loadings are the correlations between the variables and the factors, so squaring a loading (<span class="math inline">\(\ell^2\)</span>) gives the proportion of variance in that variable explained by that specific factor. For oblique (correlated) factors the loadings in the pattern matrix are regression weights instead (see Pattern Matrix below).</p>
+<ul>
+<li><em>Equation (Variance Explained, orthogonal case):</em> <span class="math inline">\(\text{Variance Explained} = \ell_{ij}^2 = R^2\)</span></li>
+</ul></li>
+<li><p><strong>Uniqueness (</strong><span class="math inline">\(u^2\)</span> or <span class="math inline">\(\psi\)</span>): The variance in an observed variable that is not explained by the common factors (comprising specific variance and random error).</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(u_i^2 = 1 - h_i^2\)</span> <em>(Note: Communality + Uniqueness =</em> <span class="math inline">\(1.0\)</span> in standardized models)</li>
+</ul></li>
+<li><p><strong>Eigenvalues (</strong><span class="math inline">\(\lambda\)</span>) <strong>and SS Loadings:</strong> The amount of total variance accounted for by each individual factor, used to help determine how many factors to retain. The Eigenvalues of the correlation matrix are computed <em>before</em> any factors are extracted. After extraction, the variance accounted for by each factor is the sum of its squared loadings (SS loadings). For unrotated principal components these are the same thing, but after rotation the SS loadings are redistributed across factors and no longer equal the Eigenvalues.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{SS}_j = \sum_{i=1}^{p} \ell_{ij}^2\)</span> <em>(sum of squared loadings for factor</em> <span class="math inline">\(j\)</span> across all <span class="math inline">\(p\)</span> variables)</li>
+</ul></li>
+<li><p><strong>Percentage of Variance Explained:</strong> The proportion of the total variance in the dataset captured by a specific factor or cumulatively by all retained factors.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{Pct Var}_j = \frac{\text{SS}_j}{p} \times 100\%\)</span> <em>(for</em> <span class="math inline">\(p\)</span> standardized variables)</li>
+</ul></li>
+<li><p><strong>Kaiser-Meyer-Olkin (KMO) Measure of Sampling Adequacy:</strong> A metric ranging from 0 to 1 checking whether data is suited for factor analysis (values <span class="math inline">\(&gt; 0.60\)</span> or <span class="math inline">\(0.70\)</span> are generally acceptable).</p></li>
+<li><p><strong>Bartlett’s Test of Sphericity:</strong> A statistical test checking whether the correlation matrix is significantly different from an identity matrix (<span class="math inline">\(p &lt; .05\)</span> required to proceed).</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\chi^2 = -\left(N - 1 - \frac{2p + 5}{6}\right) \ln|R|\)</span> <em>(where</em> <span class="math inline">\(N\)</span> is sample size, <span class="math inline">\(p\)</span> is number of variables, and <span class="math inline">\(|R|\)</span> is the determinant of the correlation matrix)</li>
+</ul></li>
+<li><p><strong>Factor Rotation (Orthogonal vs.&nbsp;Oblique):</strong> The mathematical process used to clarify factor structures. <em>Orthogonal</em> (e.g., Varimax) assumes uncorrelated factors, while <em>Oblique</em> (e.g., Promax) allows factors to correlate.</p></li>
+<li><p><strong>Pattern Matrix:</strong> Contains unique regression weights (loadings) of variables on factors, controlling for correlations between factors.</p></li>
+<li><p><strong>Structure Matrix:</strong> Contains the simple zero-order correlations between variables and factors.</p></li>
+<li><p><strong>Factor Scores:</strong> Estimated numerical values representing each individual observation’s standing on the newly created latent factors.</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\hat{\boldsymbol{F}} = \boldsymbol{W}'\boldsymbol{Z}\)</span> <em>(where</em> <span class="math inline">\(\hat{\boldsymbol{F}} \in \mathbb{R}^{k \times n}\)</span> is the matrix of estimated factor scores, <span class="math inline">\(\boldsymbol{Z} \in \mathbb{R}^{p \times n}\)</span> is the standardized data, and <span class="math inline">\(\boldsymbol{W} \in \mathbb{R}^{p \times k}\)</span> is the factor score coefficient matrix; for the regression method <span class="math inline">\(\boldsymbol{W} = \boldsymbol{R}^{-1}\boldsymbol{L}\)</span>, with <span class="math inline">\(\boldsymbol{L}\)</span> replaced by the structure matrix <span class="math inline">\(\boldsymbol{L}\boldsymbol{\Phi}\)</span> for oblique factors)</li>
+</ul></li>
+<li><p><strong>RMSEA (Root Mean Square Error of Approximation):</strong> A fit index measuring how well a proposed factor model approximates the true population covariance matrix, adjusted for complexity (values <span class="math inline">\(&lt; 0.05\)</span> indicate a close fit; <span class="math inline">\(&lt; 0.08\)</span> indicate an adequate fit).</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{RMSEA} = \sqrt{\max\left(0, \frac{\chi^2 - df}{(N - 1)df}\right)}\)</span></li>
+</ul></li>
+<li><p><strong>SRMR (Standardized Root Mean Square Residual):</strong> The average difference between predicted correlations in the model and actual observed correlations (values <span class="math inline">\(&lt; 0.08\)</span> indicate a good fit).</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{SRMR} = \sqrt{\frac{2 \sum_{i=1}^{p} \sum_{j=1}^{i} \left(s_{ij} - \hat{s}_{ij}\right)^2}{p(p+1)}}\)</span> <em>(comparing observed</em> <span class="math inline">\(s_{ij}\)</span> and model-implied <span class="math inline">\(\hat{s}_{ij}\)</span> correlation matrices)</li>
+</ul></li>
+<li><p><strong>CFI (Comparative Fit Index):</strong> A popular incremental fit index that compares the fit of a target model to a baseline (null) model assuming zero covariances among variables (values <span class="math inline">\(\ge 0.95\)</span> indicate an excellent fit, <span class="math inline">\(\ge 0.90\)</span> acceptable).</p>
+<ul>
+<li><em>Equation:</em> <span class="math inline">\(\text{CFI} = 1 - \frac{\max(\chi^2_M - df_M, 0)}{\max(\chi^2_B - df_B,\ \chi^2_M - df_M,\ 0)}\)</span> <em>(where</em> <span class="math inline">\(M\)</span> is the target model and <span class="math inline">\(B\)</span> is the baseline model)</li>
+</ul></li>
+<li><p><strong>TLI (Tucker-Lewis Index / NNFI)</strong>: An incremental fit index that compares the ratio of chi-square to degrees of freedom (<span class="math inline">\(\chi^2 / df\)</span>) between a baseline null model and the target model, explicitly penalizing model complexity (values <span class="math inline">\(\ge 0.95\)</span> indicate an excellent fit, <span class="math inline">\(\ge 0.90\)</span> acceptable; can occasionally fall outside the 0 to 1 range).</p>
+<ul>
+<li>Equation: <span class="math inline">\(\text{TLI} = \frac{\frac{\chi^2_B}{df_B} - \frac{\chi^2_M}{df_M}}{\frac{\chi^2_B}{df_B} - 1}\)</span> (where <span class="math inline">\(M\)</span> is the target model and <span class="math inline">\(B\)</span> is the baseline model)</li>
+</ul></li>
+</ul>
+</section>
+<section id="computations" class="level2">
+<h2 class="anchored" data-anchor-id="computations">Computations</h2>
+<p>The above information is included to help with our understanding of factor analysis as it relates to statistical theory. Performing factor analysis through first principles is beyond the scope of this document as it requires extensive knowledge of linear algebra and iterative estimation techniques (e.g., minimum residuals, principal axis factoring, and maximum likelihood). Fortunately, the computation can be done in <strong>R</strong> using the <code>lavaan</code> and <code>psych</code> packages leaving us to understand the output results and interpret them.</p>
+</section>
+</section>
+<section id="examples" class="level1">
+<h1>Examples</h1>
+<section id="efa-using-psych" class="level2">
+<h2 class="anchored" data-anchor-id="efa-using-psych">EFA Using <code>psych</code></h2>
+<p>We will use the <code>bfi</code> data set from the <code>psych</code> package, which contains responses from <span class="math inline">\(2800\)</span> people to <span class="math inline">\(25\)</span> personality items (five items for each of the “Big Five” personality traits: Agreeableness, Conscientiousness, Extraversion, Neuroticism, and Openness). Each item is rated on a 6-point scale from “very inaccurate” to “very accurate.” For this example we will treat it as an EFA, pretending that we do not already know the theorized structure, and then see whether the data recover it.</p>
+<p>To start we will see if the data is suitable for EFA using KMO and Bartlett’s test. Essentially these two tests tell us, first, that our items share enough common variance to form meaningful factors and, second, that there are relationships among our items that cannot be explained purely by chance. In other words, Bartlett’s test tells you <em>if</em> relationships exist among your variables (a yes/no gatekeeper), while the KMO tells you <em>how well</em> those variables share variance for factor grouping (a quality/adequacy scale).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Get our items (the first 25 columns; the rest are demographics)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>bfi_items <span class="ot">&lt;-</span> bfi[, <span class="dv">1</span><span class="sc">:</span><span class="dv">25</span>]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Test item adequacy</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>kmo_result <span class="ot">&lt;-</span> <span class="fu">KMO</span>(bfi_items)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>kmo_result</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Kaiser-Meyer-Olkin factor adequacy
+Call: KMO(r = bfi_items)
+Overall MSA =  0.85
+MSA for each item = 
+  A1   A2   A3   A4   A5   C1   C2   C3   C4   C5   E1   E2   E3   E4   E5   N1 
+0.74 0.84 0.87 0.87 0.90 0.83 0.79 0.85 0.82 0.86 0.83 0.88 0.89 0.87 0.89 0.78 
+  N2   N3   N4   N5   O1   O2   O3   O4   O5 
+0.78 0.86 0.88 0.86 0.85 0.78 0.84 0.76 0.76 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Test for significant correlations</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>bart_result <span class="ot">&lt;-</span> <span class="fu">cortest.bartlett</span>(bfi_items)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>R was not square, finding R from data</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>bart_result</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>$chisq
+[1] 20163.79
+
+$p.value
+[1] 0
+
+$df
+[1] 300</code></pre>
+</div>
+</div>
+<section id="reading-the-output" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output">Reading the output</h4>
+<p><strong><code>KMO()</code></strong></p>
+<ul>
+<li><strong>Overall MSA:</strong> The overall Kaiser-Meyer-Olkin measure of sampling adequacy. It compares the size of the ordinary correlations between items to the size of their <em>partial</em> correlations (the correlation between two items after removing the influence of all other items): <span class="math inline">\(\text{KMO} = \frac{\sum_{i \ne j} r_{ij}^2}{\sum_{i \ne j} r_{ij}^2 + \sum_{i \ne j} q_{ij}^2}\)</span>, where <span class="math inline">\(r_{ij}\)</span> are correlations and <span class="math inline">\(q_{ij}\)</span> are partial correlations. If the items share common factors, the partial correlations should be small relative to the ordinary correlations and the KMO will be close to <span class="math inline">\(1\)</span>. A common rule of thumb (Kaiser, 1974) is: <span class="math inline">\(\ge 0.90\)</span> marvelous, <span class="math inline">\(0.80\)</span>s meritorious, <span class="math inline">\(0.70\)</span>s middling, <span class="math inline">\(0.60\)</span>s mediocre, <span class="math inline">\(0.50\)</span>s miserable, and <span class="math inline">\(&lt; 0.50\)</span> unacceptable.</li>
+<li><strong>MSA for each item:</strong> The same measure computed for each individual item. This tells you whether a specific item fits in with the others. Items with an MSA below <span class="math inline">\(0.50\)</span> are candidates for removal before running the EFA.</li>
+</ul>
+<p><strong><code>cortest.bartlett()</code></strong></p>
+<ul>
+<li><strong>R was not square, finding R from data:</strong> An informational message, not a warning. The function expects a correlation matrix, so when given raw data it computes the correlation matrix first.</li>
+<li><strong><code>$chisq</code>:</strong> The Bartlett test statistic, computed from the determinant of the correlation matrix using the equation in the Parameters and Metrics section. If all the items were uncorrelated, the correlation matrix would be the identity matrix, its determinant would be <span class="math inline">\(1\)</span>, and <span class="math inline">\(\ln|R| = 0\)</span>, so larger values mean more shared correlation.</li>
+<li><strong><code>$p.value</code>:</strong> The p-value for the test of <span class="math inline">\(H_0: R = I\)</span>. A value printed as <code>0</code> means the p-value is smaller than R can display, so we report it as <span class="math inline">\(p &lt; .001\)</span>.</li>
+<li><strong><code>$df</code>:</strong> The degrees of freedom, <span class="math inline">\(p(p-1)/2\)</span>, which is the number of unique correlations between the <span class="math inline">\(p\)</span> items. Here <span class="math inline">\(25 \times 24 / 2 = 300\)</span>.</li>
+</ul>
+<p>From the results we can see that our overall KMO is 0.85, which is well above <span class="math inline">\(0.60\)</span>, and every individual item is above <span class="math inline">\(0.70\)</span>, so the data are adequate for EFA. The Bartlett test indicates that there is sufficient evidence for relationships between the items (<span class="math inline">\(\chi^2\)</span>(300) = 20,163.79, <span class="math inline">\(p &lt; .001\)</span>). The message “R was not square, finding R from data” just tells us that we gave the function raw data rather than a correlation matrix, so it computed the correlation matrix for us.</p>
+<p>Next we need to determine how many factors we should keep. We can do this using the Kaiser Criterion by keeping factors with Eigenvalues greater than <span class="math inline">\(1\)</span>, by looking for the “elbow” in a scree plot, or by doing Parallel Analysis. The Kaiser Criterion is the easiest to apply but is known to over-extract (keep too many factors), and reading the elbow of a scree plot is subjective to the researcher. Parallel Analysis compares our Eigenvalues to those from random data of the same size, so it is more robust and is the more widely recommended method. We will do both below, starting with the Kaiser Criterion:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Get the correlation matrix - use all pairwise complete observations</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>cor_mat <span class="ot">&lt;-</span> <span class="fu">cor</span>(bfi_items, <span class="at">use =</span> <span class="st">"pairwise.complete.obs"</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Next get eigenvalues and components</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>eig_vals <span class="ot">&lt;-</span> <span class="fu">eigen</span>(cor_mat)<span class="sc">$</span>values</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>scree_plot <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">eigenvalues =</span> eig_vals,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">component =</span> <span class="fu">seq_along</span>(eig_vals)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the scree plot</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(scree_plot<span class="sc">$</span>component, scree_plot<span class="sc">$</span>eigenvalues, <span class="at">type =</span> <span class="st">"b"</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Component Number"</span>, <span class="at">ylab =</span> <span class="st">"Eigenvalue"</span>,</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Scree Plot"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">1</span>, <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2fa_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Eigenvalues greater than 1</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(eig_vals[eig_vals <span class="sc">&gt;</span> <span class="dv">1</span>], <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5.04 2.74 2.11 1.83 1.54 1.11</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-the-output-1" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-1">Reading the output</h4>
+<ul>
+<li><strong>Scree plot:</strong> Each point is one Eigenvalue of the correlation matrix, plotted in decreasing order. The x-axis is the component number and the y-axis is the Eigenvalue, which is the amount of variance (in units of “number of items’ worth” of variance) captured along that dimension. Since we have <span class="math inline">\(25\)</span> standardized items, the Eigenvalues sum to <span class="math inline">\(25\)</span>. The red dashed line marks the Kaiser cutoff of <span class="math inline">\(1\)</span>: a factor with an Eigenvalue below <span class="math inline">\(1\)</span> explains less variance than a single item does on its own. The “elbow” is the point where the curve flattens out; the factors before the elbow capture meaningful structure and the ones after it capture mostly noise.</li>
+<li><strong>Printed values:</strong> The Eigenvalues that are greater than <span class="math inline">\(1\)</span>, so the length of this vector is the number of factors the Kaiser Criterion suggests.</li>
+</ul>
+<p>The Kaiser Criterion suggests keeping 6 factors. However, the last of these has an Eigenvalue of only 1.11, which is very close to the threshold of <span class="math inline">\(1\)</span>. Let’s now try Parallel Analysis.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Parallel Analysis - set a seed since it uses random simulations</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">5623</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>pa_result <span class="ot">&lt;-</span> <span class="fu">fa.parallel</span>(bfi_items, <span class="at">fa =</span> <span class="st">"fa"</span>, <span class="at">fm =</span> <span class="st">"minres"</span>, <span class="at">n.iter =</span> <span class="dv">50</span>, <span class="at">plot =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2fa_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Parallel analysis suggests that the number of factors =  6  and the number of components =  NA </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>pa_result<span class="sc">$</span>fa.values[<span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1]  4.26063957  1.91279965  1.26485266  0.94588651  0.70938377  0.25749866
+[7]  0.00742661 -0.02188834</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-the-output-2" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-2">Reading the output</h4>
+<ul>
+<li><strong>Plot, “FA Actual Data” (blue line with triangles):</strong> The Eigenvalues of our data’s <em>reduced</em> correlation matrix, where the <span class="math inline">\(1\)</span>s on the diagonal are replaced by estimates of each item’s communality. This removes each item’s unique variance so that only the shared variance is analyzed, which is why these values are smaller than the ones in the first scree plot.</li>
+<li><strong>Plot, “FA Simulated Data” (red dashed line):</strong> The average Eigenvalues from <code>n.iter = 50</code> random data sets with the same number of observations and items but no real structure. This is the noise baseline.</li>
+<li><strong>Plot, “FA Resampled Data” (red dotted line):</strong> The same idea, but the random data sets are made by shuffling the values within each of our own items, which keeps each item’s distribution but destroys the correlations between items.</li>
+<li><strong>“Parallel analysis suggests that the number of factors = … and the number of components = NA”:</strong> The number of factors whose actual Eigenvalue is larger than the simulated one. The number of components is <code>NA</code> because we set <code>fa = "fa"</code>, so only factors (not principal components) were analyzed. Setting <code>fa = "both"</code> would give both.</li>
+<li><strong><code>pa_result$fa.values</code>:</strong> The actual-data Eigenvalues plotted in blue. Values can be negative because the reduced correlation matrix is not guaranteed to be positive definite; these negative values just mean there is no shared variance left in those dimensions.</li>
+</ul>
+<p>With <code>plot = TRUE</code> we also get a scree plot, but instead of a line at <span class="math inline">\(1\)</span> it shows the Eigenvalues we would expect from random data (the dashed lines). Parallel Analysis suggests 6 factors, since those are the factors whose Eigenvalues are larger than random noise. Note that <code>fa.parallel()</code> with <code>fa = "fa"</code> plots the Eigenvalues of the <em>reduced</em> correlation matrix (communalities on the diagonal), which is why these values are smaller than the ones in our first scree plot.</p>
+<p>However, if we look directly at the factor Eigenvalues we see a large drop from the fifth to the sixth factor (0.709 to 0.257), with the sixth sitting just above the random-noise line. Combined with the fact that these items were written to measure five traits, this suggests that a sixth factor would be weak and hard to interpret. We will therefore move forward with <span class="math inline">\(5\)</span> factors. This is a good example of why the number of factors should be decided using both the statistical criteria and theory, not either one alone.</p>
+<p>With this information we can now fit our EFA model. We will set the number of factors to <span class="math inline">\(5\)</span>, use minimum residuals (<code>minres</code>, the <code>psych</code> default) as our estimation method, and use an <code>oblimin</code> rotation, which is oblique and allows our latent factors to correlate. We expect personality traits to be somewhat correlated, so an oblique rotation is the better choice here. (Maximum likelihood, <code>fm = "ml"</code>, is a common alternative that gives a formal chi-square test but assumes multivariate normality; with 6-point items, <code>minres</code> is a safer default.)</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit model</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>efa_model <span class="ot">&lt;-</span> <span class="fu">fa</span>(bfi_items, <span class="at">nfactors =</span> <span class="dv">5</span>, <span class="at">rotate =</span> <span class="st">"oblimin"</span>, <span class="at">fm =</span> <span class="st">"minres"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required namespace: GPArotation</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>efa_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Factor Analysis using method =  minres
+Call: fa(r = bfi_items, nfactors = 5, rotate = "oblimin", fm = "minres")
+Standardized loadings (pattern matrix) based upon correlation matrix
+     MR1   MR5   MR3   MR4   MR2   h2   u2 com
+A1  0.21  0.17  0.07 -0.41 -0.06 0.19 0.81 2.0
+A2 -0.02  0.00  0.08  0.64  0.03 0.45 0.55 1.0
+A3 -0.03  0.12  0.02  0.66  0.03 0.52 0.48 1.1
+A4 -0.06  0.06  0.19  0.43 -0.15 0.28 0.72 1.7
+A5 -0.11  0.23  0.01  0.53  0.04 0.46 0.54 1.5
+C1  0.07 -0.03  0.55 -0.02  0.15 0.33 0.67 1.2
+C2  0.15 -0.09  0.67  0.08  0.04 0.45 0.55 1.2
+C3  0.03 -0.06  0.57  0.09 -0.07 0.32 0.68 1.1
+C4  0.17  0.00 -0.61  0.04 -0.05 0.45 0.55 1.2
+C5  0.19 -0.14 -0.55  0.02  0.09 0.43 0.57 1.4
+E1 -0.06 -0.56  0.11 -0.08 -0.10 0.35 0.65 1.2
+E2  0.10 -0.68 -0.02 -0.05 -0.06 0.54 0.46 1.1
+E3  0.08  0.42  0.00  0.25  0.28 0.44 0.56 2.6
+E4  0.01  0.59  0.02  0.29 -0.08 0.53 0.47 1.5
+E5  0.15  0.42  0.27  0.05  0.21 0.40 0.60 2.6
+N1  0.81  0.10  0.00 -0.11 -0.05 0.65 0.35 1.1
+N2  0.78  0.04  0.01 -0.09  0.01 0.60 0.40 1.0
+N3  0.71 -0.10 -0.04  0.08  0.02 0.55 0.45 1.1
+N4  0.47 -0.39 -0.14  0.09  0.08 0.49 0.51 2.3
+N5  0.49 -0.20  0.00  0.21 -0.15 0.35 0.65 2.0
+O1  0.02  0.10  0.07  0.02  0.51 0.31 0.69 1.1
+O2  0.19  0.06 -0.08  0.16 -0.46 0.26 0.74 1.7
+O3  0.03  0.15  0.02  0.08  0.61 0.46 0.54 1.2
+O4  0.13 -0.32 -0.02  0.17  0.37 0.25 0.75 2.7
+O5  0.13  0.10 -0.03  0.04 -0.54 0.30 0.70 1.2
+
+                       MR1  MR5  MR3  MR4  MR2
+SS loadings           2.57 2.20 2.03 1.99 1.59
+Proportion Var        0.10 0.09 0.08 0.08 0.06
+Cumulative Var        0.10 0.19 0.27 0.35 0.41
+Proportion Explained  0.25 0.21 0.20 0.19 0.15
+Cumulative Proportion 0.25 0.46 0.66 0.85 1.00
+
+ With factor correlations of 
+      MR1   MR5   MR3   MR4   MR2
+MR1  1.00 -0.21 -0.19 -0.04 -0.01
+MR5 -0.21  1.00  0.23  0.33  0.17
+MR3 -0.19  0.23  1.00  0.20  0.19
+MR4 -0.04  0.33  0.20  1.00  0.19
+MR2 -0.01  0.17  0.19  0.19  1.00
+
+Mean item complexity =  1.5
+Test of the hypothesis that 5 factors are sufficient.
+
+df null model =  300  with the objective function =  7.23 with Chi Square =  20163.79
+df of  the model are 185  and the objective function was  0.65 
+
+The root mean square of the residuals (RMSR) is  0.03 
+The df corrected root mean square of the residuals is  0.04 
+
+The harmonic n.obs is  2762 with the empirical chi square  696.08  with prob &lt;  2.7e-60 
+The total n.obs was  2800  with Likelihood Chi Square =  1808.94  with prob &lt;  4.3e-264 
+
+Tucker Lewis Index of factoring reliability =  0.867
+RMSEA index =  0.056  and the 90 % confidence intervals are  0.054 0.058
+BIC =  340.53
+Fit based upon off diagonal values = 0.98
+Measures of factor score adequacy             
+                                                   MR1  MR5  MR3  MR4  MR2
+Correlation of (regression) scores with factors   0.91 0.82 0.84 0.82 0.81
+Multiple R square of scores with factors          0.83 0.67 0.70 0.67 0.66
+Minimum correlation of possible factor scores     0.65 0.34 0.41 0.34 0.31</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-the-output-3" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-3">Reading the output</h4>
+<p>The <code>fa()</code> output has several parts. We go through them from top to bottom.</p>
+<p><strong>Header</strong></p>
+<ul>
+<li><strong>Factor Analysis using method = minres:</strong> The estimation method. Minimum residual finds the loadings that make the off-diagonal residuals (observed minus model-implied correlations) as small as possible.</li>
+<li><strong>Call:</strong> The exact function call that produced the model.</li>
+<li><strong>Standardized loadings (pattern matrix) based upon correlation matrix:</strong> Because we used an oblique rotation, the loadings shown are the <em>pattern</em> matrix: the unique effect of each factor on each item, controlling for the other factors. They are standardized because the analysis was done on the correlation matrix.</li>
+</ul>
+<p><strong>Loadings table</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>MR1 to MR5</strong></td>
+<td style="text-align: left;">The loadings of each item on each factor. “MR” stands for minimum residual. The numbers come from the order of the factors <em>before</em> rotation, and <code>psych</code> reorders the columns by variance explained <em>after</em> rotation, which is why they appear as MR1, MR5, MR3, MR2, MR4. The labels have no meaning beyond identification.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>h2</strong></td>
+<td style="text-align: left;">The communality (<span class="math inline">\(h^2\)</span>): the proportion of the item’s variance explained by all five factors together. For example, N1 has <span class="math inline">\(h^2 = 0.65\)</span>, so the factors explain 65% of the variance in N1.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>u2</strong></td>
+<td style="text-align: left;">The uniqueness (<span class="math inline">\(u^2 = 1 - h^2\)</span>): the proportion of the item’s variance <em>not</em> explained by the factors (specific variance plus error). A1 has <span class="math inline">\(u^2 = 0.81\)</span>, so it is mostly unexplained by the model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>com</strong></td>
+<td style="text-align: left;">Hofmann’s index of complexity, <span class="math inline">\(\frac{(\sum_j \ell_{ij}^2)^2}{\sum_j \ell_{ij}^4}\)</span>: roughly, the number of factors an item loads on. A value of <span class="math inline">\(1\)</span> means the item loads cleanly on a single factor, while higher values (e.g., E3, E5, and O4 at about <span class="math inline">\(2.6\)</span>) mean the item is spread across several factors.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Variance accounted for</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Row</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>SS loadings</strong></td>
+<td style="text-align: left;">The sum of squared loadings for each factor (accounting for the factor correlations): the amount of variance the factor explains, in units of items.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Proportion Var</strong></td>
+<td style="text-align: left;">SS loadings divided by the number of items (<span class="math inline">\(25\)</span>): the share of the <em>total</em> variance in all items explained by that factor.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Cumulative Var</strong></td>
+<td style="text-align: left;">The running total of Proportion Var. The last value is the total variance explained by the model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Proportion Explained</strong></td>
+<td style="text-align: left;">SS loadings divided by the sum of all five SS loadings: the share of the <em>explained</em> variance belonging to that factor. These always sum to <span class="math inline">\(1\)</span>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Cumulative Proportion</strong></td>
+<td style="text-align: left;">The running total of Proportion Explained.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Factor correlations</strong></p>
+<ul>
+<li><strong>With factor correlations of:</strong> The estimated correlation matrix of the factors, <span class="math inline">\(\boldsymbol{\Phi}\)</span>. This only appears for oblique rotations; with an orthogonal rotation it would be the identity matrix. A negative correlation between MR1 (Neuroticism) and MR5 (Extraversion) means people higher in one tend to be lower in the other.</li>
+</ul>
+<p><strong>Model fit</strong></p>
+<ul>
+<li><strong>Mean item complexity:</strong> The average of the <code>com</code> column.</li>
+<li><strong>Test of the hypothesis that 5 factors are sufficient:</strong> The heading for the fit statistics that follow.</li>
+<li><strong>df null model = 300 with the objective function = 7.23 with Chi Square = 20163.79:</strong> The fit of the <em>null</em> model, which assumes the items are completely uncorrelated (zero factors). Its chi-square is the same as the Bartlett test statistic. The objective function is the value of the fitting function that is minimized; smaller is better.</li>
+<li><strong>df of the model are 185 and the objective function was 0.65:</strong> The degrees of freedom of our 5-factor model, <span class="math inline">\(\frac{(p-k)^2 - (p+k)}{2} = \frac{(25-5)^2 - (25+5)}{2} = 185\)</span>, and its fitting function value. The drop from <span class="math inline">\(7.23\)</span> to <span class="math inline">\(0.65\)</span> shows how much of the correlation structure the factors account for.</li>
+<li><strong>The root mean square of the residuals (RMSR):</strong> The square root of the average squared off-diagonal residual (observed correlation minus model-implied correlation). It is the typical size of the correlation the model fails to reproduce. Values below about <span class="math inline">\(0.05\)</span> are good.</li>
+<li><strong>The df corrected root mean square of the residuals:</strong> The RMSR adjusted for the model’s degrees of freedom, which penalizes models with many parameters.</li>
+<li><strong>The harmonic n.obs is … with the empirical chi square … with prob &lt; …:</strong> Because <code>bfi</code> has missing values, each correlation is based on a slightly different number of people; the harmonic mean of those sample sizes is used here. The <em>empirical</em> chi-square is calculated directly from the squared residuals, and its p-value tests whether the residuals are larger than expected by chance.</li>
+<li><strong>The total n.obs was 2800 with Likelihood Chi Square = … with prob &lt; …:</strong> The total sample size and a chi-square based on the maximum-likelihood fit function. A significant result means the model does not reproduce the correlations <em>exactly</em>. With <span class="math inline">\(2800\)</span> people even tiny misfits are significant, so this test is usually ignored in favor of the fit indices below.</li>
+<li><strong>Tucker Lewis Index of factoring reliability:</strong> The TLI (see Parameters and Metrics). It compares our model’s chi-square/df ratio to the null model’s.</li>
+<li><strong>RMSEA index = … and the 90 % confidence intervals are …:</strong> The RMSEA and its 90% confidence interval. A narrow interval (as here) means the estimate is precise.</li>
+<li><strong>BIC:</strong> The Bayesian Information Criterion, <span class="math inline">\(\chi^2 - df \ln(N)\)</span>. It has no meaning on its own but is useful for comparing models with different numbers of factors; the model with the lower BIC is preferred.</li>
+<li><strong>Fit based upon off diagonal values:</strong> <span class="math inline">\(1 - \frac{\sum \text{residual}^2}{\sum r^2}\)</span> over the off-diagonal elements: the proportion of the squared correlations reproduced by the model. Values above <span class="math inline">\(0.95\)</span> are good, so <span class="math inline">\(0.98\)</span> means the model reproduces the correlations well.</li>
+</ul>
+<p><strong>Measures of factor score adequacy</strong></p>
+<p>These describe how well we could estimate each person’s score on each factor (factor scores are only estimates, since the factors are unobserved).</p>
+<ul>
+<li><strong>Correlation of (regression) scores with factors:</strong> The correlation between the estimated factor scores and the true factor. Values above about <span class="math inline">\(0.80\)</span> suggest the scores are reasonable stand-ins for the factor.</li>
+<li><strong>Multiple R square of scores with factors:</strong> The square of the line above: the proportion of the factor’s variance captured by the estimated scores.</li>
+<li><strong>Minimum correlation of possible factor scores:</strong> <span class="math inline">\(2R^2 - 1\)</span>. Many different sets of factor scores are consistent with the same model (factor indeterminacy), and this is the lowest possible correlation between two such sets. Values below <span class="math inline">\(0.50\)</span> (as for MR5, MR3, MR2, and MR4 here) mean the factor scores should be used with caution.</li>
+</ul>
+</section>
+<section id="interpreting-the-fit" class="level4">
+<h4 class="anchored" data-anchor-id="interpreting-the-fit">Interpreting the fit</h4>
+<p>The output gives us the information we need to assess the model:</p>
+<ul>
+<li><strong>RMSEA</strong> = 0.056 (90% CI: 0.054 to 0.058). This is below <span class="math inline">\(0.08\)</span>, indicating an adequate fit, but slightly above the <span class="math inline">\(0.05\)</span> cutoff for a close fit.</li>
+<li><strong>TLI</strong> = 0.867. This falls short of the <span class="math inline">\(0.90\)</span> cutoff for acceptable fit, so by this index the fit is only marginal.</li>
+<li><strong>RMSR</strong> = 0.03. This is very low, meaning the model-implied correlation matrix is very close to the observed one (the average residual correlation is small).</li>
+<li><strong>Factor correlations</strong> range from about <span class="math inline">\(-0.21\)</span> to <span class="math inline">\(0.33\)</span>. These are modest but not zero, which supports our choice of an oblique rotation.</li>
+</ul>
+<p>Overall the 5-factor model fits reasonably well. Mixed results like this (good residuals, marginal TLI) are very common for personality items, which tend to have small cross-loadings that a simple-structure model does not capture.</p>
+<p>We can see the loadings here, sorted and only showing those that are <span class="math inline">\(\ge|0.30|\)</span>:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Loadings - sort first</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>sorted_model <span class="ot">&lt;-</span> <span class="fu">fa.sort</span>(efa_model)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(sorted_model<span class="sc">$</span>loadings, <span class="at">cutoff =</span> <span class="fl">0.30</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Loadings:
+   MR1    MR5    MR3    MR4    MR2   
+N1  0.815                            
+N2  0.777                            
+N3  0.706                            
+N5  0.486                            
+N4  0.474 -0.386                     
+E2        -0.676                     
+E4         0.591                     
+E1        -0.557                     
+E5         0.421                     
+E3         0.418                     
+C2                0.666              
+C4               -0.614              
+C3                0.567              
+C5               -0.553              
+C1                0.546              
+A3                       0.660       
+A2                       0.640       
+A5                       0.532       
+A4                       0.433       
+A1                      -0.414       
+O3                              0.609
+O5                             -0.542
+O1                              0.508
+O2                             -0.456
+O4        -0.323                0.371
+
+                 MR1   MR5   MR3   MR4   MR2
+SS loadings    2.499 1.964 1.913 1.805 1.511
+Proportion Var 0.100 0.079 0.077 0.072 0.060
+Cumulative Var 0.100 0.179 0.255 0.327 0.388</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-the-output-4" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-4">Reading the output</h4>
+<ul>
+<li><strong>Loadings:</strong> The same pattern matrix as before, but <code>fa.sort()</code> reorders the items so that items loading on the same factor are grouped together, from the largest loading to the smallest. Blank cells are loadings with an absolute value below the <code>cutoff</code> of <span class="math inline">\(0.30\)</span>; they are hidden, not zero. Hiding small loadings makes the simple structure easy to see.</li>
+<li><strong>SS loadings, Proportion Var, Cumulative Var:</strong> Computed from the pattern loadings only (see the note below the table of factor names).</li>
+</ul>
+<p>The factors line up almost perfectly with the Big Five traits, so we can name them:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Factor</th>
+<th style="text-align: center;">Items</th>
+<th style="text-align: left;">Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">MR1</td>
+<td style="text-align: center;">N1 to N5</td>
+<td style="text-align: left;">Neuroticism</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">MR5</td>
+<td style="text-align: center;">E1 to E5</td>
+<td style="text-align: left;">Extraversion</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">MR3</td>
+<td style="text-align: center;">C1 to C5</td>
+<td style="text-align: left;">Conscientiousness</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">MR2</td>
+<td style="text-align: center;">A1 to A5</td>
+<td style="text-align: left;">Agreeableness</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">MR4</td>
+<td style="text-align: center;">O1 to O5</td>
+<td style="text-align: left;">Openness</td>
+</tr>
+</tbody>
+</table>
+<p>The negative loadings (A1, C4, C5, E1, E2, O2, and O5) are not a problem. These are <strong>reverse-keyed</strong> items, worded in the opposite direction of the trait (for example, E1 is “Don’t talk a lot”), so they are expected to load negatively on their factor.</p>
+<p>There are two cross-loadings above <span class="math inline">\(|0.30|\)</span>:</p>
+<ul>
+<li><strong>N4</strong> (“Often feel blue”) loads on Neuroticism (MR1) and negatively on Extraversion (MR5). This makes sense, since feeling down is related to both emotional instability and low sociability.</li>
+<li><strong>O4</strong> (“Spend time reflecting on things”) loads on Openness (MR4) and negatively on Extraversion (MR5), since reflection is both an open and an introverted behavior.</li>
+</ul>
+<p>Note that the SS loadings in this printout are slightly smaller than those in the full model output above. With an oblique rotation the loadings printout only uses the pattern matrix and ignores the factor correlations, while the full output accounts for them. The full output values (shown below) are the ones to report.</p>
+<p>From here we can also look at the variance accounted for by each latent factor:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Variance accounted for stats</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(efa_model<span class="sc">$</span>Vaccounted, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>                        MR1   MR5   MR3   MR4   MR2
+SS loadings           2.570 2.199 2.029 1.985 1.586
+Proportion Var        0.103 0.088 0.081 0.079 0.063
+Cumulative Var        0.103 0.191 0.272 0.351 0.415
+Proportion Explained  0.248 0.212 0.196 0.191 0.153
+Cumulative Proportion 0.248 0.460 0.656 0.847 1.000</code></pre>
+</div>
+</div>
+<p>This is the same variance-accounted-for table from the full model output, stored as a matrix so it can be used in later calculations. The rows have the same meanings described above.</p>
+<p>Together the five factors account for about 41% of the total variance in the 25 items. Neuroticism (MR1) accounts for the largest share, and Openness (MR4) the smallest.</p>
+</section>
+</section>
+<section id="cfa-using-lavaan-and-semplot" class="level2">
+<h2 class="anchored" data-anchor-id="cfa-using-lavaan-and-semplot">CFA Using <code>lavaan</code> and <code>semPlot</code></h2>
+<p>For CFA we will use the classic <code>HolzingerSwineford1939</code> data set from the <code>lavaan</code> package, which contains mental ability test scores for <span class="math inline">\(301\)</span> seventh and eighth grade students. Nine of the tests (<code>x1</code> to <code>x9</code>) are hypothesized to measure three latent abilities:</p>
+<ul>
+<li><strong>visual</strong>: <code>x1</code> (visual perception), <code>x2</code> (cubes), <code>x3</code> (lozenges)</li>
+<li><strong>textual</strong>: <code>x4</code> (paragraph comprehension), <code>x5</code> (sentence completion), <code>x6</code> (word meaning)</li>
+<li><strong>speed</strong>: <code>x7</code> (speeded addition), <code>x8</code> (speeded counting of dots), <code>x9</code> (speeded discrimination of capital letters)</li>
+</ul>
+<p>Unlike EFA, here we specify ahead of time which items load on which factor, and every other loading is fixed to zero. In <code>lavaan</code> syntax, <code>=~</code> means “is measured by.”</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Specify the three-factor CFA model</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>HS.model <span class="ot">&lt;-</span> <span class="st">' visual  =~ x1 + x2 + x3</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="st">              textual =~ x4 + x5 + x6</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="st">              speed   =~ x7 + x8 + x9 '</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit using cfa() - covariances between latent factors are added automatically</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">cfa</span>(HS.model, <span class="at">data =</span> HolzingerSwineford1939)</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co"># View results</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit, <span class="at">fit.measures =</span> <span class="cn">TRUE</span>, <span class="at">standardized =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.7-3 ended normally after 35 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        21
+
+  Number of observations                           301
+
+Model Test User Model:
+                                                      
+  Test statistic                                85.306
+  Degrees of freedom                                24
+  P-value (Chi-square)                           0.000
+                                                      
+  Browne's residual (NT model-based) test             
+  Test statistic                                81.368
+  Degrees of freedom                                24
+  P-value (Chi-square)                           0.000
+
+Model Test Baseline Model:
+
+  Test statistic                               918.852
+  Degrees of freedom                                36
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    0.931
+  Tucker-Lewis Index (TLI)                       0.896
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)              -3737.745
+  Loglikelihood unrestricted model (H1)      -3695.092
+                                                      
+  Akaike (AIC)                                7517.490
+  Bayesian (BIC)                              7595.339
+  Sample-size adjusted Bayesian (SABIC)       7528.739
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.092
+  90 Percent confidence interval - lower         0.071
+  90 Percent confidence interval - upper         0.114
+  P-value H_0: RMSEA &lt;= 0.050                    0.001
+  P-value H_0: RMSEA &gt;= 0.080                    0.840
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.065
+
+Goodness of Fit Index:
+
+  Goodness of Fit Index (GFI)                    0.959
+  90 Percent confidence interval - lower         0.939
+  90 Percent confidence interval - upper         0.976
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  visual =~                                                             
+    x1                1.000                               0.900    0.772
+    x2                0.554    0.100    5.554    0.000    0.498    0.424
+    x3                0.729    0.109    6.685    0.000    0.656    0.581
+  textual =~                                                            
+    x4                1.000                               0.990    0.852
+    x5                1.113    0.065   17.014    0.000    1.102    0.855
+    x6                0.926    0.055   16.703    0.000    0.917    0.838
+  speed =~                                                              
+    x7                1.000                               0.619    0.570
+    x8                1.180    0.165    7.152    0.000    0.731    0.723
+    x9                1.082    0.151    7.155    0.000    0.670    0.665
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  visual ~~                                                             
+    textual           0.408    0.074    5.552    0.000    0.459    0.459
+    speed             0.262    0.056    4.660    0.000    0.471    0.471
+  textual ~~                                                            
+    speed             0.173    0.049    3.518    0.000    0.283    0.283
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .x1                0.549    0.114    4.833    0.000    0.549    0.404
+   .x2                1.134    0.102   11.146    0.000    1.134    0.821
+   .x3                0.844    0.091    9.317    0.000    0.844    0.662
+   .x4                0.371    0.048    7.779    0.000    0.371    0.275
+   .x5                0.446    0.058    7.642    0.000    0.446    0.269
+   .x6                0.356    0.043    8.277    0.000    0.356    0.298
+   .x7                0.799    0.081    9.823    0.000    0.799    0.676
+   .x8                0.488    0.074    6.573    0.000    0.488    0.477
+   .x9                0.566    0.071    8.003    0.000    0.566    0.558
+    visual            0.809    0.145    5.564    0.000    1.000    1.000
+    textual           0.979    0.112    8.737    0.000    1.000    1.000
+    speed             0.384    0.086    4.451    0.000    1.000    1.000</code></pre>
+</div>
+</div>
+<section id="reading-the-output-5" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-5">Reading the output</h4>
+<p>The <code>lavaan</code> summary has many sections. <code>fit.measures = TRUE</code> adds the fit indices and <code>standardized = TRUE</code> adds the <code>Std.lv</code> and <code>Std.all</code> columns.</p>
+<p><strong>Header</strong></p>
+<ul>
+<li><strong>lavaan … ended normally after 35 iterations:</strong> The <code>lavaan</code> version and confirmation that the optimizer converged. If it did not converge, the estimates cannot be trusted.</li>
+<li><strong>Estimator ML:</strong> Maximum likelihood, the default, which assumes the observed variables are multivariate normal.</li>
+<li><strong>Optimization method NLMINB:</strong> The numerical algorithm used to find the estimates.</li>
+<li><strong>Number of model parameters 21:</strong> The number of freely estimated parameters: <span class="math inline">\(6\)</span> loadings (the <span class="math inline">\(9\)</span> loadings minus the <span class="math inline">\(3\)</span> fixed to <span class="math inline">\(1\)</span>), <span class="math inline">\(3\)</span> factor variances, <span class="math inline">\(3\)</span> factor covariances, and <span class="math inline">\(9\)</span> residual variances.</li>
+<li><strong>Number of observations 301:</strong> The sample size used.</li>
+</ul>
+<p><strong>Model Test User Model</strong></p>
+<ul>
+<li><strong>Test statistic, Degrees of freedom, P-value (Chi-square):</strong> The chi-square test of exact fit, <span class="math inline">\(H_0\)</span>: the model-implied covariance matrix equals the population covariance matrix. The degrees of freedom are the number of unique variances and covariances, <span class="math inline">\(9 \times 10 / 2 = 45\)</span>, minus the <span class="math inline">\(21\)</span> parameters, giving <span class="math inline">\(24\)</span>. A significant p-value means the model does not fit exactly; like the EFA chi-square, this test is very sensitive to sample size.</li>
+<li><strong>Browne’s residual (NT model-based) test:</strong> An alternative chi-square test (shown in newer versions of <code>lavaan</code>) based directly on the residuals rather than the likelihood, under a normal-theory (NT) assumption. It tests the same hypothesis and usually agrees with the chi-square above.</li>
+</ul>
+<p><strong>Model Test Baseline Model</strong></p>
+<ul>
+<li><strong>Test statistic, Degrees of freedom, P-value:</strong> The chi-square for the baseline (independence) model, which estimates only the <span class="math inline">\(9\)</span> variances and assumes all covariances are zero (<span class="math inline">\(45 - 9 = 36\)</span> df). This is the comparison point used by CFI and TLI.</li>
+</ul>
+<p><strong>User Model versus Baseline Model</strong></p>
+<ul>
+<li><strong>Comparative Fit Index (CFI) and Tucker-Lewis Index (TLI):</strong> Incremental fit indices showing how much better our model fits than the baseline model (see Parameters and Metrics for formulas and cutoffs).</li>
+</ul>
+<p><strong>Loglikelihood and Information Criteria</strong></p>
+<ul>
+<li><strong>Loglikelihood user model (H0):</strong> The log-likelihood of our model.</li>
+<li><strong>Loglikelihood unrestricted model (H1):</strong> The log-likelihood of the saturated model, which estimates every variance and covariance freely and therefore fits perfectly. The chi-square test statistic is <span class="math inline">\(2 \times (\text{H1} - \text{H0})\)</span>; here <span class="math inline">\(2 \times (-3695.092 - (-3737.745)) = 85.306\)</span>.</li>
+<li><strong>Akaike (AIC), Bayesian (BIC), Sample-size adjusted Bayesian (SABIC):</strong> Information criteria that balance fit against complexity. Like the BIC in the EFA, they have no meaning on their own and are only used to compare models fit to the same data; lower is better.</li>
+</ul>
+<p><strong>Root Mean Square Error of Approximation</strong></p>
+<ul>
+<li><strong>RMSEA and 90 Percent confidence interval:</strong> The RMSEA and its confidence interval.</li>
+<li><strong>P-value H_0: RMSEA &lt;= 0.050:</strong> A test of <em>close fit</em>. A small p-value (here <span class="math inline">\(0.001\)</span>) means we reject the hypothesis that the model fits closely.</li>
+<li><strong>P-value H_0: RMSEA &gt;= 0.080:</strong> A test of <em>not-close fit</em>. A small p-value would let us reject the hypothesis that the fit is poor. Here it is large (<span class="math inline">\(0.840\)</span>), so we cannot rule out poor fit.</li>
+</ul>
+<p><strong>Standardized Root Mean Square Residual</strong></p>
+<ul>
+<li><strong>SRMR:</strong> The square root of the average squared difference between the observed and model-implied correlations (see Parameters and Metrics).</li>
+</ul>
+<p><strong>Goodness of Fit Index</strong></p>
+<ul>
+<li><strong>Goodness of Fit Index (GFI) and its confidence interval:</strong> The proportion of the observed covariances accounted for by the model, similar to an <span class="math inline">\(R^2\)</span>. Values <span class="math inline">\(\ge 0.95\)</span> are considered good, but the GFI is strongly affected by sample size and is reported less often than CFI, RMSEA, and SRMR.</li>
+</ul>
+<p><strong>Parameter Estimates</strong></p>
+<ul>
+<li><strong>Standard errors Standard:</strong> Standard errors are computed the usual way, assuming normality. (Robust alternatives can be requested with, e.g., <code>estimator = "MLR"</code>.)</li>
+<li><strong>Information Expected / Information saturated (h1) model Structured:</strong> Technical details on which information matrix is used to compute the standard errors. These rarely need to be changed.</li>
+</ul>
+<p><strong>Parameter tables (Latent Variables, Covariances, Variances)</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Estimate</strong></td>
+<td style="text-align: left;">The unstandardized estimate, in the original units of the variables.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Std.Err</strong></td>
+<td style="text-align: left;">The standard error of the estimate.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>z-value</strong></td>
+<td style="text-align: left;">Estimate divided by Std.Err, the Wald test statistic.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>P(&gt;|z|)</strong></td>
+<td style="text-align: left;">The two-sided p-value for <span class="math inline">\(H_0\)</span>: the parameter equals <span class="math inline">\(0\)</span>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Std.lv</strong></td>
+<td style="text-align: left;">The estimate when only the <em>latent</em> variables are standardized (variance <span class="math inline">\(1\)</span>); observed variables stay in their original units.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Std.all</strong></td>
+<td style="text-align: left;">The estimate when <em>both</em> latent and observed variables are standardized. These are the values to interpret and report.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Latent Variables:</strong> The factor loadings. <code>=~</code> means “is measured by.” The first item of each factor (<code>x1</code>, <code>x4</code>, <code>x7</code>) has an Estimate of exactly <span class="math inline">\(1.000\)</span> and no standard error because it is the <em>marker variable</em>: fixing its loading to <span class="math inline">\(1\)</span> gives the factor the same scale as that item. In the <code>Std.all</code> column, each loading is the correlation between the item and its factor (since each item loads on only one factor), and its square is the proportion of the item’s variance explained by the factor. For example, <span class="math inline">\(0.772^2 = 0.596\)</span>, so visual ability explains about 60% of the variance in <code>x1</code>.</li>
+<li><strong>Covariances:</strong> The covariances between the factors (<code>~~</code> means “is correlated with”). The <code>Std.all</code> values are the factor correlations, <span class="math inline">\(\boldsymbol{\Phi}\)</span>.</li>
+<li><strong>Variances:</strong> Two kinds of variances appear here.
+<ul>
+<li>Rows starting with a dot (<code>.x1</code> to <code>.x9</code>) are the <strong>residual variances</strong> of the items, the diagonal of <span class="math inline">\(\boldsymbol{\Psi}\)</span>. Their <code>Std.all</code> values are the proportion of each item’s variance <em>not</em> explained by its factor (the uniqueness), which equals <span class="math inline">\(1 - \text{loading}^2\)</span>. For example, <span class="math inline">\(1 - 0.772^2 = 0.404\)</span> for <code>x1</code>. <code>x2</code> has a residual of <span class="math inline">\(0.821\)</span>, so its factor explains only about 18% of its variance.</li>
+<li>Rows without a dot (<code>visual</code>, <code>textual</code>, <code>speed</code>) are the <strong>factor variances</strong>. They are in the units of the marker variables, and their standardized values are <span class="math inline">\(1\)</span> by definition.</li>
+</ul></li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pull out the key fit measures</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>fit_vals <span class="ot">&lt;-</span> <span class="fu">fitMeasures</span>(fit, <span class="fu">c</span>(<span class="st">"chisq"</span>, <span class="st">"df"</span>, <span class="st">"pvalue"</span>, <span class="st">"cfi"</span>, <span class="st">"tli"</span>, <span class="st">"rmsea"</span>,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>                               <span class="st">"rmsea.ci.lower"</span>, <span class="st">"rmsea.ci.upper"</span>, <span class="st">"srmr"</span>))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(fit_vals, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>         chisq             df         pvalue            cfi            tli 
+        85.306         24.000          0.000          0.931          0.896 
+         rmsea rmsea.ci.lower rmsea.ci.upper           srmr 
+         0.092          0.071          0.114          0.065 </code></pre>
+</div>
+</div>
+<p><code>fitMeasures()</code> returns any of the fit statistics from the summary as a named vector, which makes it easy to use them in text and tables. Calling <code>fitMeasures(fit)</code> with no second argument lists every available measure.</p>
+<p>By default <code>lavaan</code> sets the first loading of each factor to <span class="math inline">\(1\)</span> to give the latent factor a scale, which is why <code>x1</code>, <code>x4</code>, and <code>x7</code> have no standard errors. The <code>Std.all</code> column gives the fully standardized loadings, which are the ones to interpret.</p>
+<p>Looking at model fit:</p>
+<ul>
+<li>The <strong>chi-square test</strong> is significant (<span class="math inline">\(\chi^2\)</span>(24) = 85.31, <span class="math inline">\(p &lt; .001\)</span>), meaning the model does not fit perfectly. With large samples this test almost always rejects, so we rely more on the fit indices.</li>
+<li><strong>CFI</strong> = 0.931 is acceptable (<span class="math inline">\(\ge 0.90\)</span>) but below the <span class="math inline">\(0.95\)</span> cutoff for excellent fit.</li>
+<li><strong>TLI</strong> = 0.896 is just below the <span class="math inline">\(0.90\)</span> cutoff.</li>
+<li><strong>RMSEA</strong> = 0.092 (90% CI: 0.071 to 0.114) is above <span class="math inline">\(0.08\)</span>, indicating poor fit.</li>
+<li><strong>SRMR</strong> = 0.065 is below <span class="math inline">\(0.08\)</span>, indicating good fit.</li>
+</ul>
+<p>Overall the fit is mixed: the residuals are small on average (SRMR), but the model is missing something (RMSEA, TLI). Looking at the standardized loadings, the textual factor is very well measured (all loadings above <span class="math inline">\(0.83\)</span>), while <code>x2</code> (cubes) is a weak indicator of visual ability (0.42). The three factors are moderately correlated (about <span class="math inline">\(0.28\)</span> to <span class="math inline">\(0.47\)</span>), so the abilities are related but distinct.</p>
+<p>The path diagram below summarizes the model. In a path diagram:</p>
+<ul>
+<li><strong>Circles (ovals)</strong> are latent variables (the factors), and <strong>squares</strong> are observed variables (the test scores).</li>
+<li><strong>Single-headed arrows</strong> from a factor to an item are the factor loadings. Because we set <code>whatLabels = "std"</code>, the numbers are the standardized (<code>Std.all</code>) loadings.</li>
+<li><strong>Double-headed curved arrows</strong> between factors are the factor correlations.</li>
+<li><strong>Short arrows or loops on the items</strong> are the residual variances (with <code>style = "lisrel"</code> they are drawn as arrows pointing into the items).</li>
+<li><strong>Dashed arrows</strong> are fixed parameters, here the marker loadings fixed to <span class="math inline">\(1\)</span> in the unstandardized model.</li>
+<li><strong>Line thickness and shade</strong> show the strength of each standardized estimate, so weak paths such as <code>visual</code> to <code>x2</code> are visibly thinner.</li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">semPaths</span>(fit, <span class="at">what =</span> <span class="st">"path"</span>, <span class="at">whatLabels =</span> <span class="st">"std"</span>, <span class="at">style =</span> <span class="st">"lisrel"</span>, <span class="at">edge.label.cex =</span> .<span class="dv">7</span>, <span class="at">rotation =</span> <span class="dv">1</span>, <span class="at">curve =</span> <span class="dv">2</span>, <span class="at">layoutSplit =</span> <span class="cn">FALSE</span>, <span class="at">normalize =</span> <span class="cn">FALSE</span>, <span class="at">height =</span> <span class="dv">9</span>, <span class="at">width =</span> <span class="fl">6.5</span>, <span class="at">residScale =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="intro2fa_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="improving-the-model-with-modification-indices" class="level3">
+<h3 class="anchored" data-anchor-id="improving-the-model-with-modification-indices">Improving the Model with Modification Indices</h3>
+<p>When a CFA does not fit well, modification indices (MI) estimate how much the model chi-square would drop if a fixed parameter (such as a loading fixed to zero) were freely estimated. Large MIs point to possible misspecifications.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Show the 5 largest modification indices</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">modindices</span>(fit, <span class="at">sort =</span> <span class="cn">TRUE</span>), <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>       lhs op rhs     mi    epc sepc.lv sepc.all sepc.nox
+30  visual =~  x9 36.411  0.577   0.519    0.515    0.515
+76      x7 ~~  x8 34.145  0.536   0.536    0.859    0.859
+28  visual =~  x7 18.631 -0.422  -0.380   -0.349   -0.349
+78      x8 ~~  x9 14.946 -0.423  -0.423   -0.805   -0.805
+33 textual =~  x3  9.151 -0.272  -0.269   -0.238   -0.238</code></pre>
+</div>
+</div>
+<section id="reading-the-output-6" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-6">Reading the output</h4>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>lhs, op, rhs</strong></td>
+<td style="text-align: left;">The parameter being considered, written in <code>lavaan</code> syntax. For example, <code>visual =~ x9</code> is a loading of <code>x9</code> on <code>visual</code>, and <code>x7 ~~ x8</code> is a residual covariance between <code>x7</code> and <code>x8</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>mi</strong></td>
+<td style="text-align: left;">The modification index: the approximate drop in the model chi-square if this parameter were freed. It follows a <span class="math inline">\(\chi^2\)</span> distribution with <span class="math inline">\(1\)</span> df, so values above <span class="math inline">\(3.84\)</span> are significant at <span class="math inline">\(\alpha = 0.05\)</span>, though in practice only much larger values (often <span class="math inline">\(&gt; 10\)</span>) are taken seriously.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>epc</strong></td>
+<td style="text-align: left;">The expected parameter change: the approximate value the parameter would take if freed, in unstandardized units.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>sepc.lv</strong></td>
+<td style="text-align: left;">The expected parameter change with the latent variables standardized.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>sepc.all</strong></td>
+<td style="text-align: left;">The expected parameter change with all variables standardized. This shows whether the change would be <em>meaningful</em>: a large MI with a tiny <code>sepc.all</code> is not worth adding.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>sepc.nox</strong></td>
+<td style="text-align: left;">Like <code>sepc.all</code>, but without standardizing exogenous observed covariates. Identical to <code>sepc.all</code> in a model like ours that has no covariates.</td>
+</tr>
+</tbody>
+</table>
+<p>The largest MI is for <code>visual =~ x9</code>, which suggests that the speeded letter discrimination test also draws on visual ability. This makes substantive sense, since quickly telling letters apart is a visual task. We can add this cross-loading and compare the two models:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Revised model with x9 also loading on visual</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>HS.model2 <span class="ot">&lt;-</span> <span class="st">' visual  =~ x1 + x2 + x3 + x9</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="st">               textual =~ x4 + x5 + x6</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="st">               speed   =~ x7 + x8 + x9 '</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">cfa</span>(HS.model2, <span class="at">data =</span> HolzingerSwineford1939)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Compare fit indices side by side</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>fit_compare <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">original =</span> <span class="fu">fitMeasures</span>(fit,  <span class="fu">c</span>(<span class="st">"chisq"</span>, <span class="st">"df"</span>, <span class="st">"cfi"</span>, <span class="st">"tli"</span>, <span class="st">"rmsea"</span>, <span class="st">"srmr"</span>, <span class="st">"aic"</span>, <span class="st">"bic"</span>)),</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">revised  =</span> <span class="fu">fitMeasures</span>(fit2, <span class="fu">c</span>(<span class="st">"chisq"</span>, <span class="st">"df"</span>, <span class="st">"cfi"</span>, <span class="st">"tli"</span>, <span class="st">"rmsea"</span>, <span class="st">"srmr"</span>, <span class="st">"aic"</span>, <span class="st">"bic"</span>))</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(fit_compare, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>          chisq df   cfi   tli rmsea  srmr      aic      bic
+original 85.306 24 0.931 0.896 0.092 0.065 7517.490 7595.339
+revised  52.382 23 0.967 0.948 0.065 0.045 7486.566 7568.123</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Chi-square difference test for nested models</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">lavTestLRT</span>(fit, fit2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Chi-Squared Difference Test
+
+     Df    AIC    BIC  Chisq Chisq diff   RMSEA Df diff Pr(&gt;Chisq)    
+fit2 23 7486.6 7568.1 52.382                                          
+fit  24 7517.5 7595.3 85.305     32.923 0.32567       1  9.586e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-the-output-7" class="level4">
+<h4 class="anchored" data-anchor-id="reading-the-output-7">Reading the output</h4>
+<ul>
+<li><strong>Fit comparison table:</strong> The selected fit measures for each model side by side. The revised model has one fewer degree of freedom because it estimates one more parameter (the new loading).</li>
+<li><strong><code>lavTestLRT()</code>:</strong> A chi-square difference (likelihood ratio) test, which can be used when one model is <em>nested</em> in the other (the original model is the revised model with the <code>visual =~ x9</code> loading fixed to <span class="math inline">\(0\)</span>).</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Df</strong></td>
+<td style="text-align: left;">The degrees of freedom of each model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>AIC, BIC</strong></td>
+<td style="text-align: left;">The information criteria for each model; lower is better.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Chisq</strong></td>
+<td style="text-align: left;">The chi-square test statistic of each model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Chisq diff</strong></td>
+<td style="text-align: left;">The difference in chi-square between the two models.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>RMSEA</strong></td>
+<td style="text-align: left;">(Newer versions of <code>lavaan</code>.) The RMSEA of the <em>difference</em> test, which describes how large the improvement is, not the fit of either model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Df diff</strong></td>
+<td style="text-align: left;">The difference in degrees of freedom (here <span class="math inline">\(1\)</span>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Pr(&gt;Chisq)</strong></td>
+<td style="text-align: left;">The p-value for <span class="math inline">\(H_0\)</span>: the two models fit equally well. A significant result means the less restricted (revised) model fits significantly better.</td>
+</tr>
+</tbody>
+</table>
+<p>The revised model improves every fit index (CFI rises to 0.967, TLI to 0.948, and RMSEA falls to 0.065), and the chi-square difference test shows the improvement is significant. A word of caution: modification indices are data driven, so every change made this way moves the analysis from confirmatory toward exploratory. A change should only be made when it is theoretically justified, as it is here, and ideally it should be confirmed on a new sample.</p>
+</section>
+</section>
+</section>
+</section>
+<section id="appendix" class="level1">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">Appendix</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-kuttler2023" class="csl-entry" role="listitem">
+<div class="csl-left-margin">1. </div><div class="csl-right-inline">Kuttler, K. <em><a href="https://openlab.citytech.cuny.edu/poiriermat2580fall2024/files/2024/01/Kuttler-LinearAlgebra-AFirstCourse.pdf">A First Course in Linear Algebra</a></em>. (Lyryx, 2023).</div>
+</div>
+<div id="ref-Mendenhall2016" class="csl-entry" role="listitem">
+<div class="csl-left-margin">2. </div><div class="csl-right-inline">Mendenhall, W. M. <em>Statistics for Engineering and the Sciences, Sixth Edition</em>. (Chapman; Hall/CRC, Boca Raton, 2016).</div>
+</div>
+</div></section></div></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

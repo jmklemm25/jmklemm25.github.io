@@ -31,8 +31,8 @@ Before statistics, I spent several years in USDA-APHIS laboratories. I ran diagn
 
 ## Featured work
 
-- [**Predicting NFL Team Performance Tiers**](projects/nfl.qmd): XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.
-- **Introduction to Factor Analysis with R:** a tutorial on EFA and CFA with plain-language interpretation of the model output.
+- [**Predicting NFL Team Performance Tiers**](projects/nfl/nfl.qmd): XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.
+- [**Introduction to Factor Analysis with R**](projects/intro2fa/intro2fa.qmd): a tutorial on EFA and CFA in R.
 - [**R packages and Shiny apps**](https://github.com/jmklemm25/r-packages): packages and interactive apps I've built in R.
 
 ## Explore

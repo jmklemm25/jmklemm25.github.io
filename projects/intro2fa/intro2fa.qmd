@@ -1,0 +1,614 @@
+---
+title: "Introduction to Factor Analysis with R"
+description: "A tutorial on exploratory and confirmatory factor analysis with psych and lavaan, with plain-language interpretation of the output"
+author: "Jason M. Klemm"
+date: 2026-11-23
+image: fa.png
+categories: [R, psychometrics, tutorial]
+bibliography: proj3.bib
+csl: nature.csl
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(ggplot2)
+library(psych)
+library(lavaan)
+library(lava)
+library(semPlot)
+library(factoextra)
+```
+
+# Background and Theory
+
+Factor analysis is a statistical technique used to describe the variability among observed variables in terms of a set of unobserved variables that are called factors, or latent factors, that are typically lower in number than the observed variables. For example, imagine you collected test score data across ten subjects for $n$ students. Although the ten test scores themselves describe the variability in students' performance, there is the potential that a smaller number of underlying latent factors drive each student's scores. Because these factors cannot be measured directly, they must be inferred from the patterns of correlation among the observed scores. For instance, a set of hypothesized factors could be:
+
+- ***Verbal Ability***: The student's facility with reading, writing, and language.
+
+- ***Quantitative Ability***: The student's facility with numbers and mathematical reasoning.
+
+- ***Motivation***: How invested the student is in learning and performing well.
+
+- ***Test Anxiety***: How much stress the student experiences in testing situations.
+
+This list is not exhaustive and is subjective, but it illustrates the idea that a few latent factors can be used to describe the variability in many observed variables. For example, we would expect students' English, history, and literature scores to correlate strongly with one another because they share a common dependence on verbal ability.
+
+## General Model Definition
+
+The factor analysis model is used to explain a set of $p$ observed variables measured on a sample of $n$ subjects with $k$ common latent factors, where $k <p$ (we have fewer latent factors than observed variables). Each of the $n$ subjects has its own score on each of the $k$ latent factors, and these factors are related to the observed variables by the ***factor loading matrix*** ($L\in \mathbb{R}^{p \times k}$). For a single variable on a single subject this can be written as the following linear combination:
+
+$$x_{i,m} - \mu_i = \ell_{i,1}f_{1,m} + \cdots + \ell_{i,k}f_{k,m} + \epsilon_{i,m}$$
+
+where:
+
+- $x_{i,m}$ is the value of the $i$th variable for the $m$th subject.
+
+- $\mu_i$ is the mean of the $i$th variable.
+
+- $\ell_{i,j}$ is the loading of the $i$th variable on the $j$th factor.
+
+- $f_{j,m}$ is the value (score) of the $j$th factor for the $m$th subject.
+
+- $\epsilon_{i,m}$ is the error (unique factor) for the $i$th variable and $m$th subject, with a mean of zero and finite variance.
+
+with:
+
+- $p$ as the total number of observed variables.
+
+- $n$ as the total number of subjects (sample size).
+
+- $k$ as the total number of latent factors
+
+- $i$ as the index of $1,\ldots,p$.
+
+- $m$ as the index of $1,\ldots,n$.
+
+- $j$ as the index of $1,\ldots,k$.
+
+This model can also be written in matrix notation as follows:
+
+$$\boldsymbol{X} - \boldsymbol{M} = \boldsymbol{L}\boldsymbol{F} + \boldsymbol{\epsilon}$$
+
+where:
+
+- $\boldsymbol{X}\in \mathbb{R}^{p \times n }$ is the data matrix (one row per variable, one column per subject).
+
+- $\boldsymbol{M}\in \mathbb{R}^{p \times n }$ is the matrix of variable means (each column is $\boldsymbol{\mu}$).
+
+- $\boldsymbol{L}\in \mathbb{R}^{p \times k }$ is the factor loading matrix.
+
+- $\boldsymbol{F}\in \mathbb{R}^{k \times n }$ is the latent factor value matrix
+
+- $\boldsymbol{\epsilon}\in \mathbb{R}^{p \times n }$ is the matrix of errors (unique factors).
+
+Additionally if we standardize our observed data to $z$-scores with a mean of $0$ and variance of $1$ we can represent this model simply as:
+
+$$\boldsymbol{Z} = \boldsymbol{L}\boldsymbol{F} + \boldsymbol{\epsilon}$$
+
+in which case $\Sigma$ below is the correlation matrix of the observed variables.
+
+### Orthogonal Model
+
+This model assumes uncorrelated factors.
+
+#### Assumptions for $F$
+
+There are assumptions that must be made with respect to $\boldsymbol{F}$ and $\boldsymbol{\epsilon}$ for this model in factor analysis:
+
+1.  $\boldsymbol{F}$ and $\boldsymbol{\epsilon}$ are independent.
+2.  $E(\boldsymbol{F}) = 0$ meaning that it has a mean of $0$.
+3.  $Cov(\boldsymbol{F}) = I$ where factors are orthogonal (uncorrelated) and $I$ is the identity matrix.
+4.  $E(\boldsymbol{\epsilon}) = 0$ and $Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}$, where $\boldsymbol{\Psi}$ is a ***diagonal*** matrix. In other words, the errors are uncorrelated with each other, so all of the covariance between the observed variables must come from the common factors.
+
+#### Covariance
+
+The covariance of this model with the previous assumptions can be represented as follows:
+
+$$Cov(\boldsymbol{X} - \boldsymbol{M}) = \Sigma \longrightarrow \Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon}) $$
+
+where this can be simplified (using the independence of $\boldsymbol{F}$ and $\boldsymbol{\epsilon}$):
+
+$$\Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon})  = Cov(\boldsymbol{LF}) + Cov(\boldsymbol{\epsilon}) = \boldsymbol{L}Cov(\boldsymbol{F})\boldsymbol{L}' + Cov(\boldsymbol{\epsilon})$$
+
+finally ending with:
+
+$$\Sigma = \boldsymbol{L}\boldsymbol{L}' + \boldsymbol{\Psi}$$
+
+where $Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}$, and since $Cov(\boldsymbol{F}) = I$ it drops out. Because $\boldsymbol{\Psi}$ is diagonal, the off-diagonal elements of $\Sigma$ (the covariances between variables) are explained entirely by $\boldsymbol{L}\boldsymbol{L}'$, while each diagonal element (a variable's variance) is split into a shared part (the communality) and a unique part ($\psi_i$).
+
+### Non-Orthogonal Model Definition
+
+This model assumes correlated factors.
+
+#### Assumptions for $F$
+
+There are assumptions that must be made with respect to $\boldsymbol{F}$ and $\boldsymbol{\epsilon}$ for this model in factor analysis:
+
+1.  $\boldsymbol{F}$ and $\boldsymbol{\epsilon}$ are independent.
+2.  $E(\boldsymbol{F}) = 0$ meaning that it has a mean of $0$.
+3.  $Cov(\boldsymbol{F}) = \boldsymbol{\Phi}$ where factors are non-orthogonal (correlated). The factors are still scaled to have unit variance, so $\boldsymbol{\Phi}$ has $1$s on its diagonal and is the matrix of factor correlations.
+4.  $E(\boldsymbol{\epsilon}) = 0$ and $Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}$, where $\boldsymbol{\Psi}$ is diagonal (uncorrelated errors).
+
+#### Covariance
+
+The covariance of this model with the previous assumptions can be represented as follows:
+
+$$Cov(\boldsymbol{X} - \boldsymbol{M}) = \Sigma \longrightarrow \Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon}) $$
+
+where this can be simplified:
+
+$$\Sigma = Cov(\boldsymbol{LF}+ \boldsymbol{\epsilon})  = Cov(\boldsymbol{LF}) + Cov(\boldsymbol{\epsilon}) = \boldsymbol{L}Cov(\boldsymbol{F})\boldsymbol{L}' + Cov(\boldsymbol{\epsilon})$$
+
+finally ending with:
+
+$$\Sigma = \boldsymbol{L}\boldsymbol{\Phi}\boldsymbol{L}' + \boldsymbol{\Psi}$$
+
+where $Cov(\boldsymbol{\epsilon}) = \boldsymbol{\Psi}$ and $Cov(\boldsymbol{F}) = \boldsymbol{\Phi}$. Note that the orthogonal model is just the special case where $\boldsymbol{\Phi} = I$.
+
+## Types of Factor Analysis
+
+- **Exploratory Factor Analysis (EFA)**
+  - **Purpose:** Used when you do not have a strong, predetermined theory about how your variables group together. It allows the data to "speak for itself" to uncover underlying latent constructs or dimensions.
+  - **Key Uses:** Identifying underlying groupings, reducing data dimensionality, and generating new hypotheses or theories about data structure.
+  - **Considerations:** Determining the number of factors to retain (using Eigenvalues, Scree plots, or Parallel Analysis), choosing an extraction method (e.g., Maximum Likelihood, Principal Axis Factoring), and applying factor rotation (orthogonal vs. oblique) to make the structure interpretable.
+- **Confirmatory Factor Analysis (CFA)**
+  - **Purpose:** Used when you have a specific, theory-driven hypothesis or a pre-existing model about how observed variables map onto latent factors.
+  - **Key Uses:** Testing whether a hypothesized model fits new data, validating psychological scales or surveys, and comparing competing theoretical models.
+  - **Considerations:** Specifying exact paths (which variables load onto which factors and which errors may correlate), estimating model parameters, and evaluating model fit using indices like RMSEA, SRMR, and CFI to see if the data supports the theoretical structure.
+
+## Parameters and Metrics
+
+The foundation of factor analysis is built upon variance and covariance, which measure the variability within and between the variables respectively. In addition to this, factor analysis relies on spectral theory, which is the study of Eigenvectors and Eigenvalues of a matrix. More information about spectral theory and statistical theory can be found in the textbooks listed in the appendix[@kuttler2023; @Mendenhall2016], but for our intents and purposes this theory will be applied to extract the magnitude of variability along each dimension of our data when constructed into a correlation matrix (a covariance matrix of $z$ standardized values). The Eigenvectors give the directions (dimensions) in the data and the Eigenvalues give the amount of variability along each of those directions. In principal component analysis the Eigenvectors *are* the components; in factor analysis they are used as a starting point for estimating the loading matrix $\boldsymbol{L}$ (for example, in the principal factor method the loadings are $\ell_{\cdot j} = \sqrt{\lambda_j}\,\boldsymbol{e}_j$), and the Eigenvalues are used to help decide how many factors to keep.
+
+Below are a list of important metrics and parameters used in factor analyses and what they mean:
+
+- **Communality (**$h^2$): The proportion of variance that a given observed variable shares with all other variables in the model, explained by the retained latent factors combined.
+
+  - *Equation:* $h_i^2 = 1 - u_i^2$ *(and for orthogonal factors:* $h_i^2 = \sum_{j=1}^{k} \ell_{ij}^2$)
+
+- **Factor Loadings (**$\ell$): Coefficients that measure the strength and direction of the relationship between a latent factor and a specific observed variable. For orthogonal factors and standardized data the loadings are the correlations between the variables and the factors, so squaring a loading ($\ell^2$) gives the proportion of variance in that variable explained by that specific factor. For oblique (correlated) factors the loadings in the pattern matrix are regression weights instead (see Pattern Matrix below).
+
+  - *Equation (Variance Explained, orthogonal case):* $\text{Variance Explained} = \ell_{ij}^2 = R^2$
+
+- **Uniqueness (**$u^2$ or $\psi$): The variance in an observed variable that is not explained by the common factors (comprising specific variance and random error).
+
+  - *Equation:* $u_i^2 = 1 - h_i^2$ *(Note: Communality + Uniqueness =* $1.0$ in standardized models)
+
+- **Eigenvalues (**$\lambda$) **and SS Loadings:** The amount of total variance accounted for by each individual factor, used to help determine how many factors to retain. The Eigenvalues of the correlation matrix are computed *before* any factors are extracted. After extraction, the variance accounted for by each factor is the sum of its squared loadings (SS loadings). For unrotated principal components these are the same thing, but after rotation the SS loadings are redistributed across factors and no longer equal the Eigenvalues.
+
+  - *Equation:* $\text{SS}_j = \sum_{i=1}^{p} \ell_{ij}^2$ *(sum of squared loadings for factor* $j$ across all $p$ variables)
+
+- **Percentage of Variance Explained:** The proportion of the total variance in the dataset captured by a specific factor or cumulatively by all retained factors.
+
+  - *Equation:* $\text{Pct Var}_j = \frac{\text{SS}_j}{p} \times 100\%$ *(for* $p$ standardized variables)
+
+- **Kaiser-Meyer-Olkin (KMO) Measure of Sampling Adequacy:** A metric ranging from 0 to 1 checking whether data is suited for factor analysis (values $> 0.60$ or $0.70$ are generally acceptable).
+
+- **Bartlett’s Test of Sphericity:** A statistical test checking whether the correlation matrix is significantly different from an identity matrix ($p < .05$ required to proceed).
+
+  - *Equation:* $\chi^2 = -\left(N - 1 - \frac{2p + 5}{6}\right) \ln|R|$ *(where* $N$ is sample size, $p$ is number of variables, and $|R|$ is the determinant of the correlation matrix)
+
+- **Factor Rotation (Orthogonal vs. Oblique):** The mathematical process used to clarify factor structures. *Orthogonal* (e.g., Varimax) assumes uncorrelated factors, while *Oblique* (e.g., Promax) allows factors to correlate.
+
+- **Pattern Matrix:** Contains unique regression weights (loadings) of variables on factors, controlling for correlations between factors.
+
+- **Structure Matrix:** Contains the simple zero-order correlations between variables and factors.
+
+- **Factor Scores:** Estimated numerical values representing each individual observation's standing on the newly created latent factors.
+
+  - *Equation:* $\hat{\boldsymbol{F}} = \boldsymbol{W}'\boldsymbol{Z}$ *(where* $\hat{\boldsymbol{F}} \in \mathbb{R}^{k \times n}$ is the matrix of estimated factor scores, $\boldsymbol{Z} \in \mathbb{R}^{p \times n}$ is the standardized data, and $\boldsymbol{W} \in \mathbb{R}^{p \times k}$ is the factor score coefficient matrix; for the regression method $\boldsymbol{W} = \boldsymbol{R}^{-1}\boldsymbol{L}$, with $\boldsymbol{L}$ replaced by the structure matrix $\boldsymbol{L}\boldsymbol{\Phi}$ for oblique factors)
+
+- **RMSEA (Root Mean Square Error of Approximation):** A fit index measuring how well a proposed factor model approximates the true population covariance matrix, adjusted for complexity (values $< 0.05$ indicate a close fit; $< 0.08$ indicate an adequate fit).
+
+  - *Equation:* $\text{RMSEA} = \sqrt{\max\left(0, \frac{\chi^2 - df}{(N - 1)df}\right)}$
+
+- **SRMR (Standardized Root Mean Square Residual):** The average difference between predicted correlations in the model and actual observed correlations (values $< 0.08$ indicate a good fit).
+
+  - *Equation:* $\text{SRMR} = \sqrt{\frac{2 \sum_{i=1}^{p} \sum_{j=1}^{i} \left(s_{ij} - \hat{s}_{ij}\right)^2}{p(p+1)}}$ *(comparing observed* $s_{ij}$ and model-implied $\hat{s}_{ij}$ correlation matrices)
+
+- **CFI (Comparative Fit Index):** A popular incremental fit index that compares the fit of a target model to a baseline (null) model assuming zero covariances among variables (values $\ge 0.95$ indicate an excellent fit, $\ge 0.90$ acceptable).
+
+  - *Equation:* $\text{CFI} = 1 - \frac{\max(\chi^2_M - df_M, 0)}{\max(\chi^2_B - df_B,\ \chi^2_M - df_M,\ 0)}$ *(where* $M$ is the target model and $B$ is the baseline model)
+
+- **TLI (Tucker-Lewis Index / NNFI)**: An incremental fit index that compares the ratio of chi-square to degrees of freedom ($\chi^2 / df$) between a baseline null model and the target model, explicitly penalizing model complexity (values $\ge 0.95$ indicate an excellent fit, $\ge 0.90$ acceptable; can occasionally fall outside the 0 to 1 range).
+
+  - Equation: $\text{TLI} = \frac{\frac{\chi^2_B}{df_B} - \frac{\chi^2_M}{df_M}}{\frac{\chi^2_B}{df_B} - 1}$ (where $M$ is the target model and $B$ is the baseline model)
+
+## Computations
+
+The above information is included to help with our understanding of factor analysis as it relates to statistical theory. Performing factor analysis through first principles is beyond the scope of this document as it requires extensive knowledge of linear algebra and iterative estimation techniques (e.g., minimum residuals, principal axis factoring, and maximum likelihood). Fortunately, the computation can be done in **R** using the `lavaan` and `psych` packages leaving us to understand the output results and interpret them.
+
+# Examples
+
+## EFA Using `psych`
+
+We will use the `bfi` data set from the `psych` package, which contains responses from $2800$ people to $25$ personality items (five items for each of the "Big Five" personality traits: Agreeableness, Conscientiousness, Extraversion, Neuroticism, and Openness). Each item is rated on a 6-point scale from "very inaccurate" to "very accurate." For this example we will treat it as an EFA, pretending that we do not already know the theorized structure, and then see whether the data recover it.
+
+To start we will see if the data is suitable for EFA using KMO and Bartlett's test. Essentially these two tests tell us, first, that our items share enough common variance to form meaningful factors and, second, that there are relationships among our items that cannot be explained purely by chance. In other words, Bartlett's test tells you *if* relationships exist among your variables (a yes/no gatekeeper), while the KMO tells you *how well* those variables share variance for factor grouping (a quality/adequacy scale).
+
+```{r}
+# Get our items (the first 25 columns; the rest are demographics)
+bfi_items <- bfi[, 1:25]
+
+# Test item adequacy
+kmo_result <- KMO(bfi_items)
+kmo_result
+
+# Test for significant correlations
+bart_result <- cortest.bartlett(bfi_items)
+bart_result
+```
+
+#### Reading the output
+
+**`KMO()`**
+
+- **Overall MSA:** The overall Kaiser-Meyer-Olkin measure of sampling adequacy. It compares the size of the ordinary correlations between items to the size of their *partial* correlations (the correlation between two items after removing the influence of all other items): $\text{KMO} = \frac{\sum_{i \ne j} r_{ij}^2}{\sum_{i \ne j} r_{ij}^2 + \sum_{i \ne j} q_{ij}^2}$, where $r_{ij}$ are correlations and $q_{ij}$ are partial correlations. If the items share common factors, the partial correlations should be small relative to the ordinary correlations and the KMO will be close to $1$. A common rule of thumb (Kaiser, 1974) is: $\ge 0.90$ marvelous, $0.80$s meritorious, $0.70$s middling, $0.60$s mediocre, $0.50$s miserable, and $< 0.50$ unacceptable.
+- **MSA for each item:** The same measure computed for each individual item. This tells you whether a specific item fits in with the others. Items with an MSA below $0.50$ are candidates for removal before running the EFA.
+
+**`cortest.bartlett()`**
+
+- **R was not square, finding R from data:** An informational message, not a warning. The function expects a correlation matrix, so when given raw data it computes the correlation matrix first.
+- **`$chisq`:** The Bartlett test statistic, computed from the determinant of the correlation matrix using the equation in the Parameters and Metrics section. If all the items were uncorrelated, the correlation matrix would be the identity matrix, its determinant would be $1$, and $\ln|R| = 0$, so larger values mean more shared correlation.
+- **`$p.value`:** The p-value for the test of $H_0: R = I$. A value printed as `0` means the p-value is smaller than R can display, so we report it as $p < .001$.
+- **`$df`:** The degrees of freedom, $p(p-1)/2$, which is the number of unique correlations between the $p$ items. Here $25 \times 24 / 2 = 300$.
+
+From the results we can see that our overall KMO is `r round(kmo_result$MSA, 2)`, which is well above $0.60$, and every individual item is above $0.70$, so the data are adequate for EFA. The Bartlett test indicates that there is sufficient evidence for relationships between the items ($\chi^2$(`r bart_result$df`) = `r format(round(bart_result$chisq, 2), big.mark = ",")`, $p < .001$). The message "R was not square, finding R from data" just tells us that we gave the function raw data rather than a correlation matrix, so it computed the correlation matrix for us.
+
+Next we need to determine how many factors we should keep. We can do this using the Kaiser Criterion by keeping factors with Eigenvalues greater than $1$, by looking for the "elbow" in a scree plot, or by doing Parallel Analysis. The Kaiser Criterion is the easiest to apply but is known to over-extract (keep too many factors), and reading the elbow of a scree plot is subjective to the researcher. Parallel Analysis compares our Eigenvalues to those from random data of the same size, so it is more robust and is the more widely recommended method. We will do both below, starting with the Kaiser Criterion:
+
+```{r}
+# Get the correlation matrix - use all pairwise complete observations
+cor_mat <- cor(bfi_items, use = "pairwise.complete.obs")
+
+# Next get eigenvalues and components
+eig_vals <- eigen(cor_mat)$values
+scree_plot <- data.frame(
+  eigenvalues = eig_vals,
+  component = seq_along(eig_vals)
+)
+
+# Plot the scree plot
+plot(scree_plot$component, scree_plot$eigenvalues, type = "b",
+     xlab = "Component Number", ylab = "Eigenvalue",
+     main = "Scree Plot")
+abline(h = 1, col = "red", lty = 2)
+
+# Eigenvalues greater than 1
+round(eig_vals[eig_vals > 1], 2)
+```
+
+#### Reading the output
+
+- **Scree plot:** Each point is one Eigenvalue of the correlation matrix, plotted in decreasing order. The x-axis is the component number and the y-axis is the Eigenvalue, which is the amount of variance (in units of "number of items' worth" of variance) captured along that dimension. Since we have $25$ standardized items, the Eigenvalues sum to $25$. The red dashed line marks the Kaiser cutoff of $1$: a factor with an Eigenvalue below $1$ explains less variance than a single item does on its own. The "elbow" is the point where the curve flattens out; the factors before the elbow capture meaningful structure and the ones after it capture mostly noise.
+- **Printed values:** The Eigenvalues that are greater than $1$, so the length of this vector is the number of factors the Kaiser Criterion suggests.
+
+The Kaiser Criterion suggests keeping `r sum(eig_vals > 1)` factors. However, the last of these has an Eigenvalue of only `r round(eig_vals[sum(eig_vals > 1)], 2)`, which is very close to the threshold of $1$. Let's now try Parallel Analysis.
+
+```{r}
+# Parallel Analysis - set a seed since it uses random simulations
+set.seed(5623)
+pa_result <- fa.parallel(bfi_items, fa = "fa", fm = "minres", n.iter = 50, plot = TRUE)
+
+pa_result$fa.values[1:8]
+```
+
+#### Reading the output
+
+- **Plot, "FA Actual Data" (blue line with triangles):** The Eigenvalues of our data's *reduced* correlation matrix, where the $1$s on the diagonal are replaced by estimates of each item's communality. This removes each item's unique variance so that only the shared variance is analyzed, which is why these values are smaller than the ones in the first scree plot.
+- **Plot, "FA Simulated Data" (red dashed line):** The average Eigenvalues from `n.iter = 50` random data sets with the same number of observations and items but no real structure. This is the noise baseline.
+- **Plot, "FA Resampled Data" (red dotted line):** The same idea, but the random data sets are made by shuffling the values within each of our own items, which keeps each item's distribution but destroys the correlations between items.
+- **"Parallel analysis suggests that the number of factors = ... and the number of components = NA":** The number of factors whose actual Eigenvalue is larger than the simulated one. The number of components is `NA` because we set `fa = "fa"`, so only factors (not principal components) were analyzed. Setting `fa = "both"` would give both.
+- **`pa_result$fa.values`:** The actual-data Eigenvalues plotted in blue. Values can be negative because the reduced correlation matrix is not guaranteed to be positive definite; these negative values just mean there is no shared variance left in those dimensions.
+
+With `plot = TRUE` we also get a scree plot, but instead of a line at $1$ it shows the Eigenvalues we would expect from random data (the dashed lines). Parallel Analysis suggests `r pa_result$nfact` factors, since those are the factors whose Eigenvalues are larger than random noise. Note that `fa.parallel()` with `fa = "fa"` plots the Eigenvalues of the *reduced* correlation matrix (communalities on the diagonal), which is why these values are smaller than the ones in our first scree plot.
+
+However, if we look directly at the factor Eigenvalues we see a large drop from the fifth to the sixth factor (`r round(pa_result$fa.values[5], 3)` to `r round(pa_result$fa.values[6], 3)`), with the sixth sitting just above the random-noise line. Combined with the fact that these items were written to measure five traits, this suggests that a sixth factor would be weak and hard to interpret. We will therefore move forward with $5$ factors. This is a good example of why the number of factors should be decided using both the statistical criteria and theory, not either one alone.
+
+With this information we can now fit our EFA model. We will set the number of factors to $5$, use minimum residuals (`minres`, the `psych` default) as our estimation method, and use an `oblimin` rotation, which is oblique and allows our latent factors to correlate. We expect personality traits to be somewhat correlated, so an oblique rotation is the better choice here. (Maximum likelihood, `fm = "ml"`, is a common alternative that gives a formal chi-square test but assumes multivariate normality; with 6-point items, `minres` is a safer default.)
+
+```{r}
+# Fit model
+efa_model <- fa(bfi_items, nfactors = 5, rotate = "oblimin", fm = "minres")
+
+efa_model
+```
+
+#### Reading the output
+
+The `fa()` output has several parts. We go through them from top to bottom.
+
+**Header**
+
+- **Factor Analysis using method = minres:** The estimation method. Minimum residual finds the loadings that make the off-diagonal residuals (observed minus model-implied correlations) as small as possible.
+- **Call:** The exact function call that produced the model.
+- **Standardized loadings (pattern matrix) based upon correlation matrix:** Because we used an oblique rotation, the loadings shown are the *pattern* matrix: the unique effect of each factor on each item, controlling for the other factors. They are standardized because the analysis was done on the correlation matrix.
+
+**Loadings table**
+
+| Column | Meaning |
+|:-----------------------------------|:-----------------------------------|
+| **MR1 to MR5** | The loadings of each item on each factor. "MR" stands for minimum residual. The numbers come from the order of the factors *before* rotation, and `psych` reorders the columns by variance explained *after* rotation, which is why they appear as MR1, MR5, MR3, MR2, MR4. The labels have no meaning beyond identification. |
+| **h2** | The communality ($h^2$): the proportion of the item's variance explained by all five factors together. For example, N1 has $h^2 = 0.65$, so the factors explain 65% of the variance in N1. |
+| **u2** | The uniqueness ($u^2 = 1 - h^2$): the proportion of the item's variance *not* explained by the factors (specific variance plus error). A1 has $u^2 = 0.81$, so it is mostly unexplained by the model. |
+| **com** | Hofmann's index of complexity, $\frac{(\sum_j \ell_{ij}^2)^2}{\sum_j \ell_{ij}^4}$: roughly, the number of factors an item loads on. A value of $1$ means the item loads cleanly on a single factor, while higher values (e.g., E3, E5, and O4 at about $2.6$) mean the item is spread across several factors. |
+
+**Variance accounted for**
+
+| Row | Meaning |
+|:-----------------------------------|:-----------------------------------|
+| **SS loadings** | The sum of squared loadings for each factor (accounting for the factor correlations): the amount of variance the factor explains, in units of items. |
+| **Proportion Var** | SS loadings divided by the number of items ($25$): the share of the *total* variance in all items explained by that factor. |
+| **Cumulative Var** | The running total of Proportion Var. The last value is the total variance explained by the model. |
+| **Proportion Explained** | SS loadings divided by the sum of all five SS loadings: the share of the *explained* variance belonging to that factor. These always sum to $1$. |
+| **Cumulative Proportion** | The running total of Proportion Explained. |
+
+**Factor correlations**
+
+- **With factor correlations of:** The estimated correlation matrix of the factors, $\boldsymbol{\Phi}$. This only appears for oblique rotations; with an orthogonal rotation it would be the identity matrix. A negative correlation between MR1 (Neuroticism) and MR5 (Extraversion) means people higher in one tend to be lower in the other.
+
+**Model fit**
+
+- **Mean item complexity:** The average of the `com` column.
+- **Test of the hypothesis that 5 factors are sufficient:** The heading for the fit statistics that follow.
+- **df null model = 300 with the objective function = 7.23 with Chi Square = 20163.79:** The fit of the *null* model, which assumes the items are completely uncorrelated (zero factors). Its chi-square is the same as the Bartlett test statistic. The objective function is the value of the fitting function that is minimized; smaller is better.
+- **df of the model are 185 and the objective function was 0.65:** The degrees of freedom of our 5-factor model, $\frac{(p-k)^2 - (p+k)}{2} = \frac{(25-5)^2 - (25+5)}{2} = 185$, and its fitting function value. The drop from $7.23$ to $0.65$ shows how much of the correlation structure the factors account for.
+- **The root mean square of the residuals (RMSR):** The square root of the average squared off-diagonal residual (observed correlation minus model-implied correlation). It is the typical size of the correlation the model fails to reproduce. Values below about $0.05$ are good.
+- **The df corrected root mean square of the residuals:** The RMSR adjusted for the model's degrees of freedom, which penalizes models with many parameters.
+- **The harmonic n.obs is ... with the empirical chi square ... with prob \< ...:** Because `bfi` has missing values, each correlation is based on a slightly different number of people; the harmonic mean of those sample sizes is used here. The *empirical* chi-square is calculated directly from the squared residuals, and its p-value tests whether the residuals are larger than expected by chance.
+- **The total n.obs was 2800 with Likelihood Chi Square = ... with prob \< ...:** The total sample size and a chi-square based on the maximum-likelihood fit function. A significant result means the model does not reproduce the correlations *exactly*. With $2800$ people even tiny misfits are significant, so this test is usually ignored in favor of the fit indices below.
+- **Tucker Lewis Index of factoring reliability:** The TLI (see Parameters and Metrics). It compares our model's chi-square/df ratio to the null model's.
+- **RMSEA index = ... and the 90 % confidence intervals are ...:** The RMSEA and its 90% confidence interval. A narrow interval (as here) means the estimate is precise.
+- **BIC:** The Bayesian Information Criterion, $\chi^2 - df \ln(N)$. It has no meaning on its own but is useful for comparing models with different numbers of factors; the model with the lower BIC is preferred.
+- **Fit based upon off diagonal values:** $1 - \frac{\sum \text{residual}^2}{\sum r^2}$ over the off-diagonal elements: the proportion of the squared correlations reproduced by the model. Values above $0.95$ are good, so $0.98$ means the model reproduces the correlations well.
+
+**Measures of factor score adequacy**
+
+These describe how well we could estimate each person's score on each factor (factor scores are only estimates, since the factors are unobserved).
+
+- **Correlation of (regression) scores with factors:** The correlation between the estimated factor scores and the true factor. Values above about $0.80$ suggest the scores are reasonable stand-ins for the factor.
+- **Multiple R square of scores with factors:** The square of the line above: the proportion of the factor's variance captured by the estimated scores.
+- **Minimum correlation of possible factor scores:** $2R^2 - 1$. Many different sets of factor scores are consistent with the same model (factor indeterminacy), and this is the lowest possible correlation between two such sets. Values below $0.50$ (as for MR5, MR3, MR2, and MR4 here) mean the factor scores should be used with caution.
+
+#### Interpreting the fit
+
+The output gives us the information we need to assess the model:
+
+- **RMSEA** = `r round(efa_model$RMSEA[1], 3)` (90% CI: `r round(efa_model$RMSEA[2], 3)` to `r round(efa_model$RMSEA[3], 3)`). This is below $0.08$, indicating an adequate fit, but slightly above the $0.05$ cutoff for a close fit.
+- **TLI** = `r round(efa_model$TLI, 3)`. This falls short of the $0.90$ cutoff for acceptable fit, so by this index the fit is only marginal.
+- **RMSR** = `r round(efa_model$rms, 2)`. This is very low, meaning the model-implied correlation matrix is very close to the observed one (the average residual correlation is small).
+- **Factor correlations** range from about $-0.21$ to $0.33$. These are modest but not zero, which supports our choice of an oblique rotation.
+
+Overall the 5-factor model fits reasonably well. Mixed results like this (good residuals, marginal TLI) are very common for personality items, which tend to have small cross-loadings that a simple-structure model does not capture.
+
+We can see the loadings here, sorted and only showing those that are $\ge|0.30|$:
+
+```{r}
+# Loadings - sort first
+sorted_model <- fa.sort(efa_model)
+print(sorted_model$loadings, cutoff = 0.30)
+```
+
+#### Reading the output
+
+- **Loadings:** The same pattern matrix as before, but `fa.sort()` reorders the items so that items loading on the same factor are grouped together, from the largest loading to the smallest. Blank cells are loadings with an absolute value below the `cutoff` of $0.30$; they are hidden, not zero. Hiding small loadings makes the simple structure easy to see.
+- **SS loadings, Proportion Var, Cumulative Var:** Computed from the pattern loadings only (see the note below the table of factor names).
+
+The factors line up almost perfectly with the Big Five traits, so we can name them:
+
+| Factor |  Items   | Interpretation    |
+|:------:|:--------:|:------------------|
+|  MR1   | N1 to N5 | Neuroticism       |
+|  MR5   | E1 to E5 | Extraversion      |
+|  MR3   | C1 to C5 | Conscientiousness |
+|  MR2   | A1 to A5 | Agreeableness     |
+|  MR4   | O1 to O5 | Openness          |
+
+The negative loadings (A1, C4, C5, E1, E2, O2, and O5) are not a problem. These are **reverse-keyed** items, worded in the opposite direction of the trait (for example, E1 is "Don't talk a lot"), so they are expected to load negatively on their factor.
+
+There are two cross-loadings above $|0.30|$:
+
+- **N4** ("Often feel blue") loads on Neuroticism (MR1) and negatively on Extraversion (MR5). This makes sense, since feeling down is related to both emotional instability and low sociability.
+- **O4** ("Spend time reflecting on things") loads on Openness (MR4) and negatively on Extraversion (MR5), since reflection is both an open and an introverted behavior.
+
+Note that the SS loadings in this printout are slightly smaller than those in the full model output above. With an oblique rotation the loadings printout only uses the pattern matrix and ignores the factor correlations, while the full output accounts for them. The full output values (shown below) are the ones to report.
+
+From here we can also look at the variance accounted for by each latent factor:
+
+```{r}
+# Variance accounted for stats
+round(efa_model$Vaccounted, 3)
+```
+
+This is the same variance-accounted-for table from the full model output, stored as a matrix so it can be used in later calculations. The rows have the same meanings described above.
+
+Together the five factors account for about `r round(100 * efa_model$Vaccounted["Cumulative Var", 5])`% of the total variance in the 25 items. Neuroticism (MR1) accounts for the largest share, and Openness (MR4) the smallest.
+
+## CFA Using `lavaan` and `semPlot`
+
+For CFA we will use the classic `HolzingerSwineford1939` data set from the `lavaan` package, which contains mental ability test scores for $301$ seventh and eighth grade students. Nine of the tests (`x1` to `x9`) are hypothesized to measure three latent abilities:
+
+- **visual**: `x1` (visual perception), `x2` (cubes), `x3` (lozenges)
+- **textual**: `x4` (paragraph comprehension), `x5` (sentence completion), `x6` (word meaning)
+- **speed**: `x7` (speeded addition), `x8` (speeded counting of dots), `x9` (speeded discrimination of capital letters)
+
+Unlike EFA, here we specify ahead of time which items load on which factor, and every other loading is fixed to zero. In `lavaan` syntax, `=~` means "is measured by."
+
+```{r}
+# Specify the three-factor CFA model
+HS.model <- ' visual  =~ x1 + x2 + x3
+              textual =~ x4 + x5 + x6
+              speed   =~ x7 + x8 + x9 '
+
+# Fit using cfa() - covariances between latent factors are added automatically
+fit <- cfa(HS.model, data = HolzingerSwineford1939)
+
+# View results
+summary(fit, fit.measures = TRUE, standardized = TRUE)
+```
+
+#### Reading the output
+
+The `lavaan` summary has many sections. `fit.measures = TRUE` adds the fit indices and `standardized = TRUE` adds the `Std.lv` and `Std.all` columns.
+
+**Header**
+
+- **lavaan ... ended normally after 35 iterations:** The `lavaan` version and confirmation that the optimizer converged. If it did not converge, the estimates cannot be trusted.
+- **Estimator ML:** Maximum likelihood, the default, which assumes the observed variables are multivariate normal.
+- **Optimization method NLMINB:** The numerical algorithm used to find the estimates.
+- **Number of model parameters 21:** The number of freely estimated parameters: $6$ loadings (the $9$ loadings minus the $3$ fixed to $1$), $3$ factor variances, $3$ factor covariances, and $9$ residual variances.
+- **Number of observations 301:** The sample size used.
+
+**Model Test User Model**
+
+- **Test statistic, Degrees of freedom, P-value (Chi-square):** The chi-square test of exact fit, $H_0$: the model-implied covariance matrix equals the population covariance matrix. The degrees of freedom are the number of unique variances and covariances, $9 \times 10 / 2 = 45$, minus the $21$ parameters, giving $24$. A significant p-value means the model does not fit exactly; like the EFA chi-square, this test is very sensitive to sample size.
+- **Browne's residual (NT model-based) test:** An alternative chi-square test (shown in newer versions of `lavaan`) based directly on the residuals rather than the likelihood, under a normal-theory (NT) assumption. It tests the same hypothesis and usually agrees with the chi-square above.
+
+**Model Test Baseline Model**
+
+- **Test statistic, Degrees of freedom, P-value:** The chi-square for the baseline (independence) model, which estimates only the $9$ variances and assumes all covariances are zero ($45 - 9 = 36$ df). This is the comparison point used by CFI and TLI.
+
+**User Model versus Baseline Model**
+
+- **Comparative Fit Index (CFI) and Tucker-Lewis Index (TLI):** Incremental fit indices showing how much better our model fits than the baseline model (see Parameters and Metrics for formulas and cutoffs).
+
+**Loglikelihood and Information Criteria**
+
+- **Loglikelihood user model (H0):** The log-likelihood of our model.
+- **Loglikelihood unrestricted model (H1):** The log-likelihood of the saturated model, which estimates every variance and covariance freely and therefore fits perfectly. The chi-square test statistic is $2 \times (\text{H1} - \text{H0})$; here $2 \times (-3695.092 - (-3737.745)) = 85.306$.
+- **Akaike (AIC), Bayesian (BIC), Sample-size adjusted Bayesian (SABIC):** Information criteria that balance fit against complexity. Like the BIC in the EFA, they have no meaning on their own and are only used to compare models fit to the same data; lower is better.
+
+**Root Mean Square Error of Approximation**
+
+- **RMSEA and 90 Percent confidence interval:** The RMSEA and its confidence interval.
+- **P-value H_0: RMSEA \<= 0.050:** A test of *close fit*. A small p-value (here $0.001$) means we reject the hypothesis that the model fits closely.
+- **P-value H_0: RMSEA \>= 0.080:** A test of *not-close fit*. A small p-value would let us reject the hypothesis that the fit is poor. Here it is large ($0.840$), so we cannot rule out poor fit.
+
+**Standardized Root Mean Square Residual**
+
+- **SRMR:** The square root of the average squared difference between the observed and model-implied correlations (see Parameters and Metrics).
+
+**Goodness of Fit Index**
+
+- **Goodness of Fit Index (GFI) and its confidence interval:** The proportion of the observed covariances accounted for by the model, similar to an $R^2$. Values $\ge 0.95$ are considered good, but the GFI is strongly affected by sample size and is reported less often than CFI, RMSEA, and SRMR.
+
+**Parameter Estimates**
+
+- **Standard errors Standard:** Standard errors are computed the usual way, assuming normality. (Robust alternatives can be requested with, e.g., `estimator = "MLR"`.)
+- **Information Expected / Information saturated (h1) model Structured:** Technical details on which information matrix is used to compute the standard errors. These rarely need to be changed.
+
+**Parameter tables (Latent Variables, Covariances, Variances)**
+
+| Column | Meaning |
+|:-----------------------------------|:-----------------------------------|
+| **Estimate** | The unstandardized estimate, in the original units of the variables. |
+| **Std.Err** | The standard error of the estimate. |
+| **z-value** | Estimate divided by Std.Err, the Wald test statistic. |
+| **P(\>\|z\|)** | The two-sided p-value for $H_0$: the parameter equals $0$. |
+| **Std.lv** | The estimate when only the *latent* variables are standardized (variance $1$); observed variables stay in their original units. |
+| **Std.all** | The estimate when *both* latent and observed variables are standardized. These are the values to interpret and report. |
+
+- **Latent Variables:** The factor loadings. `=~` means "is measured by." The first item of each factor (`x1`, `x4`, `x7`) has an Estimate of exactly $1.000$ and no standard error because it is the *marker variable*: fixing its loading to $1$ gives the factor the same scale as that item. In the `Std.all` column, each loading is the correlation between the item and its factor (since each item loads on only one factor), and its square is the proportion of the item's variance explained by the factor. For example, $0.772^2 = 0.596$, so visual ability explains about 60% of the variance in `x1`.
+- **Covariances:** The covariances between the factors (`~~` means "is correlated with"). The `Std.all` values are the factor correlations, $\boldsymbol{\Phi}$.
+- **Variances:** Two kinds of variances appear here.
+  - Rows starting with a dot (`.x1` to `.x9`) are the **residual variances** of the items, the diagonal of $\boldsymbol{\Psi}$. Their `Std.all` values are the proportion of each item's variance *not* explained by its factor (the uniqueness), which equals $1 - \text{loading}^2$. For example, $1 - 0.772^2 = 0.404$ for `x1`. `x2` has a residual of $0.821$, so its factor explains only about 18% of its variance.
+  - Rows without a dot (`visual`, `textual`, `speed`) are the **factor variances**. They are in the units of the marker variables, and their standardized values are $1$ by definition.
+
+```{r}
+# Pull out the key fit measures
+fit_vals <- fitMeasures(fit, c("chisq", "df", "pvalue", "cfi", "tli", "rmsea",
+                               "rmsea.ci.lower", "rmsea.ci.upper", "srmr"))
+round(fit_vals, 3)
+```
+
+`fitMeasures()` returns any of the fit statistics from the summary as a named vector, which makes it easy to use them in text and tables. Calling `fitMeasures(fit)` with no second argument lists every available measure.
+
+By default `lavaan` sets the first loading of each factor to $1$ to give the latent factor a scale, which is why `x1`, `x4`, and `x7` have no standard errors. The `Std.all` column gives the fully standardized loadings, which are the ones to interpret.
+
+Looking at model fit:
+
+- The **chi-square test** is significant ($\chi^2$(`r fit_vals["df"]`) = `r round(fit_vals["chisq"], 2)`, $p < .001$), meaning the model does not fit perfectly. With large samples this test almost always rejects, so we rely more on the fit indices.
+- **CFI** = `r round(fit_vals["cfi"], 3)` is acceptable ($\ge 0.90$) but below the $0.95$ cutoff for excellent fit.
+- **TLI** = `r round(fit_vals["tli"], 3)` is just below the $0.90$ cutoff.
+- **RMSEA** = `r round(fit_vals["rmsea"], 3)` (90% CI: `r round(fit_vals["rmsea.ci.lower"], 3)` to `r round(fit_vals["rmsea.ci.upper"], 3)`) is above $0.08$, indicating poor fit.
+- **SRMR** = `r round(fit_vals["srmr"], 3)` is below $0.08$, indicating good fit.
+
+Overall the fit is mixed: the residuals are small on average (SRMR), but the model is missing something (RMSEA, TLI). Looking at the standardized loadings, the textual factor is very well measured (all loadings above $0.83$), while `x2` (cubes) is a weak indicator of visual ability (`r round(standardizedSolution(fit)$est.std[2], 2)`). The three factors are moderately correlated (about $0.28$ to $0.47$), so the abilities are related but distinct.
+
+The path diagram below summarizes the model. In a path diagram:
+
+- **Circles (ovals)** are latent variables (the factors), and **squares** are observed variables (the test scores).
+- **Single-headed arrows** from a factor to an item are the factor loadings. Because we set `whatLabels = "std"`, the numbers are the standardized (`Std.all`) loadings.
+- **Double-headed curved arrows** between factors are the factor correlations.
+- **Short arrows or loops on the items** are the residual variances (with `style = "lisrel"` they are drawn as arrows pointing into the items).
+- **Dashed arrows** are fixed parameters, here the marker loadings fixed to $1$ in the unstandardized model.
+- **Line thickness and shade** show the strength of each standardized estimate, so weak paths such as `visual` to `x2` are visibly thinner.
+
+```{r, fig.height = 7}
+semPaths(fit, what = "path", whatLabels = "std", style = "lisrel", edge.label.cex = .7, rotation = 1, curve = 2, layoutSplit = FALSE, normalize = FALSE, height = 9, width = 6.5, residScale = 10)
+```
+
+### Improving the Model with Modification Indices
+
+When a CFA does not fit well, modification indices (MI) estimate how much the model chi-square would drop if a fixed parameter (such as a loading fixed to zero) were freely estimated. Large MIs point to possible misspecifications.
+
+```{r}
+# Show the 5 largest modification indices
+head(modindices(fit, sort = TRUE), 5)
+```
+
+#### Reading the output
+
+| Column | Meaning |
+|:-----------------------------------|:-----------------------------------|
+| **lhs, op, rhs** | The parameter being considered, written in `lavaan` syntax. For example, `visual =~ x9` is a loading of `x9` on `visual`, and `x7 ~~ x8` is a residual covariance between `x7` and `x8`. |
+| **mi** | The modification index: the approximate drop in the model chi-square if this parameter were freed. It follows a $\chi^2$ distribution with $1$ df, so values above $3.84$ are significant at $\alpha = 0.05$, though in practice only much larger values (often $> 10$) are taken seriously. |
+| **epc** | The expected parameter change: the approximate value the parameter would take if freed, in unstandardized units. |
+| **sepc.lv** | The expected parameter change with the latent variables standardized. |
+| **sepc.all** | The expected parameter change with all variables standardized. This shows whether the change would be *meaningful*: a large MI with a tiny `sepc.all` is not worth adding. |
+| **sepc.nox** | Like `sepc.all`, but without standardizing exogenous observed covariates. Identical to `sepc.all` in a model like ours that has no covariates. |
+
+The largest MI is for `visual =~ x9`, which suggests that the speeded letter discrimination test also draws on visual ability. This makes substantive sense, since quickly telling letters apart is a visual task. We can add this cross-loading and compare the two models:
+
+```{r}
+# Revised model with x9 also loading on visual
+HS.model2 <- ' visual  =~ x1 + x2 + x3 + x9
+               textual =~ x4 + x5 + x6
+               speed   =~ x7 + x8 + x9 '
+
+fit2 <- cfa(HS.model2, data = HolzingerSwineford1939)
+
+# Compare fit indices side by side
+fit_compare <- rbind(
+  original = fitMeasures(fit,  c("chisq", "df", "cfi", "tli", "rmsea", "srmr", "aic", "bic")),
+  revised  = fitMeasures(fit2, c("chisq", "df", "cfi", "tli", "rmsea", "srmr", "aic", "bic"))
+)
+round(fit_compare, 3)
+
+# Chi-square difference test for nested models
+lavTestLRT(fit, fit2)
+```
+
+#### Reading the output
+
+- **Fit comparison table:** The selected fit measures for each model side by side. The revised model has one fewer degree of freedom because it estimates one more parameter (the new loading).
+- **`lavTestLRT()`:** A chi-square difference (likelihood ratio) test, which can be used when one model is *nested* in the other (the original model is the revised model with the `visual =~ x9` loading fixed to $0$).
+
+| Column | Meaning |
+|:-----------------------------------|:-----------------------------------|
+| **Df** | The degrees of freedom of each model. |
+| **AIC, BIC** | The information criteria for each model; lower is better. |
+| **Chisq** | The chi-square test statistic of each model. |
+| **Chisq diff** | The difference in chi-square between the two models. |
+| **RMSEA** | (Newer versions of `lavaan`.) The RMSEA of the *difference* test, which describes how large the improvement is, not the fit of either model. |
+| **Df diff** | The difference in degrees of freedom (here $1$). |
+| **Pr(\>Chisq)** | The p-value for $H_0$: the two models fit equally well. A significant result means the less restricted (revised) model fits significantly better. |
+
+The revised model improves every fit index (CFI rises to `r round(fitMeasures(fit2, "cfi"), 3)`, TLI to `r round(fitMeasures(fit2, "tli"), 3)`, and RMSEA falls to `r round(fitMeasures(fit2, "rmsea"), 3)`), and the chi-square difference test shows the improvement is significant. A word of caution: modification indices are data driven, so every change made this way moves the analysis from confirmatory toward exploratory. A change should only be made when it is theoretically justified, as it is here, and ideally it should be confirmed on a new sample.
+
+# Appendix
