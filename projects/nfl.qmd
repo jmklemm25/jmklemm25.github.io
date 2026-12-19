@@ -1,0 +1,900 @@
+---
+title: "Forecasting NFL Performance Tiers from Midseason Efficiency"
+description: "Predicting team performance tiers with XGBoost and nflverse play-by-play data in R"
+author: "Jason M. Klemm"
+date: 2026-12-15
+image: nfl.jpg
+categories: [R, XGBoost, sports analytics]
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-location: left
+    code-fold: true
+    fig-width: 7
+    fig-height: 4.2
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Packages for wrangling, NFL data, boosting, confusion matrix, tables
+library(tidyverse)
+library(nflreadr)
+library(xgboost)
+library(caret)
+library(knitr)
+
+theme_set(theme_minimal(base_size = 10))
+dir.create("data", showWarnings = FALSE)  # Local cache so we only download once
+
+# All data train, test, live season, and the midseason cutoff
+train_seasons <- 2018:2024
+test_season   <- 2025
+live_season   <- 2026
+cutoff_week   <- 9
+seed          <- 2026
+
+tier_levels <- c("Rebuilding", "Bubble / Wildcard",
+                 "Playoff Caliber", "Super Bowl Contender")
+
+# Turn a win ratio into one of the four tiers (NA stays NA for 2026)
+assign_tier <- function(r) {
+  factor(case_when(
+    is.na(r)  ~ NA_character_,
+    r >= 0.65 ~ "Super Bowl Contender",
+    r >= 0.53 ~ "Playoff Caliber",
+    r >= 0.41 ~ "Bubble / Wildcard",
+    TRUE      ~ "Rebuilding"
+  ), levels = tier_levels)
+}
+
+# Little helpers for printing numbers in the text
+fmt <- function(x, d = 3) formatC(x, format = "f", digits = d)
+pct <- function(x, d = 0) paste0(formatC(100 * x, format = "f", digits = d), "%")
+```
+
+
+# Problem Definition and Scope
+
+## The problem
+
+Halfway through every NFL season, teams, media, and fans try to judge which teams are actually good. The standings are the obvious answer, but a record over 8 or 9 games is a small sample. A couple of one-score games, a fumble bounce, or a missed field goal can move a team two wins in either direction. Teams whose records overstate their quality tend to fade over the second half, and teams whose records understate it tend to improve.
+
+Play-level efficiency measures such as Expected Points Added (EPA) use every snap instead of every game, so they carry more information per week than wins and losses. This project tests whether midseason efficiency can forecast how teams finish, and whether it adds anything beyond the record.
+
+> **Problem statement:** Can an XGBoost regression model trained on midseason efficiency profiles (NFL Weeks 1-9) predict a team's win ratio over its remaining regular-season games and, combined with its known record through Week 9, classify its final performance tier? It is evaluated on a held-out season (2025) and applied to the in-progress 2026 season. Secondarily, does EPA-based efficiency add predictive information beyond a team's record through Week 9?
+
+## Why it matters
+
+- **Front-office decisions:** The NFL trade deadline falls shortly after the midpoint of the season. Whether a team is a real contender or a team whose record is about to slide decides whether it buys or sells.
+- **Coaching and roster evaluation:** Separating bad luck from bad play matters when deciding on midseason coaching changes or playing time.
+- **Forecast evaluation:** Media projections and betting markets publish midseason forecasts. A transparent model with a held-out test gives a reference point for how much is actually predictable.
+
+## Scope
+
+- **Training:** 2018-2024 regular seasons (224 team-seasons).
+- **Held-out test:** 2025 regular season (32 team-seasons), never used for training or model selection.
+- **Live forecast:** 2026 season, forecast from Weeks 1-9. It will be scored after the regular season ends in January 2027, after the course deadline.
+
+# Data Overview and Preparation
+
+## Data source {#sec-data}
+
+All data come from the **nflverse**, an open-source collection of R packages and data repositories for NFL analytics, loaded with the `nflreadr` package.
+
+- **Play-by-play** (`nflreadr::load_pbp()`): the nflfastR play-by-play data, one row per play for every NFL game since 1999, with several hundred columns. These describe the game state before the snap (down, distance, field position, clock, score), the play itself (play type, yards gained), and model-based measures computed by nflfastR.
+- **Schedules** (`nflreadr::load_schedules()`): one row per game with season, week, game type, home and away teams, and final scores. This gives the wins used for the target and for early win percentage.
+
+The key model-based columns are:
+
+- **Expected Points (EP)** is the average number of points the offense can expect on the next score, given the game state before the snap. **EPA** is the change in EP from before to after a play. A 5-yard gain on 3$^\text{rd}$-and-4 has high EPA, and the same gain on 3$^\text{rd}$-and-10 has negative EPA. EPA therefore accounts for down, distance, and field position, which raw yards do not.
+- **`success`** is 1 when a play's EPA is positive.
+- **`wp`** is nflfastR's pre-snap win probability for the offense. It is used here only to filter out garbage time.
+
+**Suitability:** The data are free, public, and reproducible. Definitions are consistent across seasons. The play-by-play is updated during the season, which makes a live 2026 forecast possible. EPA is the standard efficiency measure in public football analytics. Two things to note: EPA comes from a model, so it inherits that model's assumptions, and the 2020 season was played under COVID-19 conditions with some rescheduled games.
+
+```{r}
+#| label: load-data
+pbp_cols <- c("game_id", "season", "season_type", "week", "posteam",
+              "defteam", "play_type", "pass", "rush", "down", "epa",
+              "success", "yards_gained", "wp", "two_point_attempt")
+all_seasons <- c(train_seasons, test_season, live_season)
+
+# Play-by-play is huge so grab one season at a time keep only what we need
+pbp_file <- "data/pbp_reg_weeks1to9.rds"
+if (!file.exists(pbp_file)) {
+  pbp_raw <- map(all_seasons, function(s) {
+    load_pbp(s) |>
+      as_tibble() |>
+      select(any_of(pbp_cols)) |>
+      filter(season_type == "REG", week <= cutoff_week)
+  }) |>
+    list_rbind()
+  saveRDS(pbp_raw, pbp_file)
+}
+pbp_raw <- readRDS(pbp_file)
+
+# Schedules give the final scores
+sched_file <- "data/schedules.rds"
+if (!file.exists(sched_file)) {
+  saveRDS(load_schedules(all_seasons), sched_file)
+}
+sched <- readRDS(sched_file)
+```
+
+## Data preparation
+
+**Play filters:** Plays were kept if they were regular-season plays from NFL Weeks 1-9, had a play type of pass or run, had non-missing EPA, offense, and defense, were not two-point attempts, and had offensive win probability between 0.05 and 0.95. The last filter removes garbage time, when EPA reflects clock management more than team quality. Scrambles count as pass plays, following nflfastR's `pass` flag. Team abbreviations were standardized with `nflreadr::clean_team_abbrs()` (for example, OAK to LV) so that play-by-play and schedule data join correctly.
+
+```{r}
+#| label: filter-plays
+# Keep real pass/run snaps drop 2-pt tries and garbage time and fix old team codes 
+plays <- pbp_raw |>
+  filter(play_type %in% c("pass", "run"),
+         !is.na(epa), !is.na(posteam), !is.na(defteam),
+         coalesce(two_point_attempt, 0) == 0,
+         wp >= 0.05, wp <= 0.95) |>
+  mutate(posteam = clean_team_abbrs(posteam),
+         defteam = clean_team_abbrs(defteam))
+
+# Counts for the text
+n_raw_train   <- sum(pbp_raw$season %in% train_seasons)
+n_plays_train <- sum(plays$season %in% train_seasons)
+n_plays_all   <- nrow(plays)
+n_games_train <- n_distinct(plays$game_id[plays$season %in% train_seasons])
+```
+
+For 2018-2024, the regular-season Weeks 1-9 play-by-play had `r format(n_raw_train, big.mark = ",")` rows. After the filters, `r format(n_plays_train, big.mark = ",")` plays from `r format(n_games_train, big.mark = ",")` games remained (`r format(n_plays_all, big.mark = ",")` plays across 2018-2026). These aggregate to one row per team-season, described below.
+
+**Features:** Plays were grouped by season and offense for the offensive features, and by season and defense for the defensive features. The two tables were joined on season and team. All features are per-play rates or averages, so teams that had their bye in Weeks 1-9 (8 games instead of 9) are not penalized.
+
+| Group | Feature | Definition (NFL Weeks 1-9) |
+|:-----------------------|:-----------------------|:-----------------------|
+| Overall | `off_epa_per_play` | Mean offensive EPA per play |
+|  | `def_epa_allowed` | Mean EPA allowed per play (lower is better) |
+|  | `net_epa` | `off_epa_per_play` -`def_epa_allowed` |
+| Phase | `off_pass_epa`, `off_rush_epa` | Mean offensive EPA on pass / rush plays |
+|  | `def_pass_epa_allowed`, `def_rush_epa_allowed` | Mean EPA allowed on pass / rush plays |
+| Success and situation | `off_success_rate`, `def_success_allowed` | Share of plays with EPA $>$ 0 |
+|  | `off_early_down_epa`, `off_late_down_epa` | Offensive EPA on downs 1-2 / downs 3-4 |
+|  | `off_explosive_rate`, `def_explosive_allowed` | Share of plays gaining 20+ yards |
+| Volatility | `off_epa_sd` | Standard deviation of play-level offensive EPA |
+| Record | `early_win_pct` | Win percentage through Week 9 (ties = 0.5) |
+
+```{r}
+#| label: features
+# Offense: one row per team-season everything as a per-play average
+off <- plays |>
+  group_by(season, team = posteam) |>
+  summarise(
+    off_epa_per_play   = mean(epa),
+    off_pass_epa       = mean(epa[which(pass == 1)]),
+    off_rush_epa       = mean(epa[which(rush == 1)]),
+    off_success_rate   = mean(success, na.rm = TRUE),
+    off_early_down_epa = mean(epa[which(down %in% 1:2)]),
+    off_late_down_epa  = mean(epa[which(down %in% 3:4)]),
+    off_explosive_rate = mean(yards_gained >= 20, na.rm = TRUE),
+    off_epa_sd         = sd(epa),
+    games_pbp          = n_distinct(game_id),  # sanity check vs schedule
+    .groups = "drop")
+
+# Defense: same idea but from the other side of the ball (lower = better)
+def <- plays |>
+  group_by(season, team = defteam) |>
+  summarise(
+    def_epa_allowed       = mean(epa),
+    def_pass_epa_allowed  = mean(epa[which(pass == 1)]),
+    def_rush_epa_allowed  = mean(epa[which(rush == 1)]),
+    def_success_allowed   = mean(success, na.rm = TRUE),
+    def_explosive_allowed = mean(yards_gained >= 20, na.rm = TRUE),
+    .groups = "drop")
+
+# Stick offense and defense together then net = off - def
+features <- inner_join(off, def, by = c("season", "team")) |>
+  mutate(net_epa = off_epa_per_play - def_epa_allowed)
+```
+
+## Target construction {#sec-target}
+
+Schedule results were converted to one row per team per game (win = 1, tie = 0.5, loss = 0) and split at the Week 9 cutoff. Each season is split into two parts: the games already played at midseason, which are known, and the games still to come, which are predicted.
+
+**Notation:** For each team-season:
+
+- $W_{\text{early}}$ and $G_{\text{early}}$ are the wins and games played through Week 9. Early win percentage is $W_{\text{early}} / G_{\text{early}}$.
+- $W_{\text{rem}}$ and $G_{\text{rem}}$ are the wins and games after Week 9.
+- $G_{\text{total}} = G_{\text{early}} + G_{\text{rem}}$ is the season length, 16 games in 2018-2020 and 17 from 2021.
+
+$G_{\text{rem}}$ ranges from 7 to 9. In a 17-game season, a team whose bye falls in Weeks 1-9 has played 8 games and has 9 left; otherwise it has played 9 and has 8 left. In a 16-game season, the same teams have 8 and 7 left.
+
+**Step 1 - the modeling target:** The model predicts the win ratio over the remaining games only: $$r_{\text{rem}} = \frac{W_{\text{rem}}}{G_{\text{rem}}}$$
+
+This is the share of its remaining games a team wins. None of these games are in the Weeks 1-9 feature window, so the model never sees the results it is predicting. A ratio is used instead of a win count because teams have different numbers of games left.
+
+**Step 2 - rebuilding the full season:** The predicted final win ratio adds the wins already banked to the predicted wins still to come, and divides by the season length: $$\hat{r}_{\text{final}} = \frac{W_{\text{early}} + \hat{r}_{\text{rem}} \cdot G_{\text{rem}}}{G_{\text{total}}}$$
+
+The numerator is projected total wins: $W_{\text{early}}$ is known exactly, and $\hat{r}_{\text{rem}} \cdot G_{\text{rem}}$ converts the predicted ratio back into a number of wins. Dividing by $G_{\text{total}}$ turns that back into a full-season ratio, which is what the tiers are defined on. Using $W_{\text{early}}$ is not leakage, because it is known at midseason. Only the unplayed games are predicted.
+
+**Worked example:** A team is 6-3 after Week 9 in a 17-game season, so $W_{\text{early}} = 6$, $G_{\text{early}} = 9$, $G_{\text{rem}} = 8$, and $G_{\text{total}} = 17$. Suppose the model predicts it wins 55% of its remaining games ($\hat{r}_{\text{rem}} = 0.55$). Then: $$\hat{r}_{\text{final}} = \frac{6 + 0.55 \times 8}{17} = \frac{6 + 4.4}{17} = \frac{10.4}{17} = 0.612$$
+
+That projects about 10.4 wins and places the team in the Playoff Caliber tier ($0.53 \le 0.612 < 0.65$). The record baseline instead assumes the team keeps winning at $6/9 = 0.667$, which gives $(6 + 0.667 \times 8)/17 = 0.667$, or about 11.3 wins, and the Super Bowl Contender tier. The two forecasts differ only in how they predict the 8 unplayed games.
+
+**Why errors shrink after rebuilding:** Because $W_{\text{early}}$ is known exactly, all of the uncertainty in $\hat{r}_{\text{final}}$ comes from the remaining games: $$\hat{r}_{\text{final}} - r_{\text{final}} = \frac{G_{\text{rem}}}{G_{\text{total}}} \left(\hat{r}_{\text{rem}} - r_{\text{rem}}\right)$$
+
+With 8 of 17 games left, an error of 0.10 in the remaining ratio becomes an error of $0.10 \times 8/17 \approx 0.047$ in the final ratio. This is why both errors are reported. The final-ratio error always looks smaller, while the remaining-ratio error measures how well the model actually forecasts.
+
+**Why observations are weighted:** If a team wins each remaining game with probability $p$, the observed ratio has variance of about $p(1-p)/G_{\text{rem}}$. A ratio over 9 games is therefore less noisy than one over 7, so each team-season is weighted by $G_{\text{rem}}$ (scaled to average 1) when fitting the models.
+
+Tiers are assigned from the full-season ratio with the same cutoffs in every season, which handles 16- and 17-game seasons:
+
+| Tier                 | Win ratio        | Wins (17 games) | Wins (16 games) |
+|:---------------------|:-----------------|:----------------|:----------------|
+| Super Bowl Contender | $\ge$ 0.65       | 12+             | 11+             |
+| Playoff Caliber      | 0.53 to $<$ 0.65 | 10-11           | 9-10            |
+| Bubble / Wildcard    | 0.41 to $<$ 0.53 | 7-9             | 7-8             |
+| Rebuilding           | $<$ 0.41         | 6 or fewer      | 6 or fewer      |
+
+```{r}
+#| label: targets
+# regular-season games only
+games <- sched |>
+  filter(game_type == "REG", season %in% all_seasons) |>
+  select(season, week, game_id, home_team, away_team,
+         home_score, away_score)
+
+# Each game shows up twice: once from the home side, once from the away side.
+# win = 1, tie = 0.5, loss = 0, and flag whether it was in Weeks 1-9
+team_games <- bind_rows(
+  games |> transmute(season, week, game_id, team = home_team,
+                     pf = home_score, pa = away_score),
+  games |> transmute(season, week, game_id, team = away_team,
+                     pf = away_score, pa = home_score)) |>
+  mutate(team   = clean_team_abbrs(team),
+         played = !is.na(pf) & !is.na(pa),
+         win    = case_when(!played ~ NA_real_,
+                            pf > pa ~ 1, pf < pa ~ 0, TRUE ~ 0.5),
+         early  = week <= cutoff_week)
+
+# Split each season at Week 9
+targets <- team_games |>
+  group_by(season, team) |>
+  summarise(
+    G_total = n(),
+    G_early = sum(early & played),
+    W_early = sum(win[early], na.rm = TRUE),
+    G_rem   = sum(!early),
+    W_rem   = sum(win[!early]),        # NA until the season is complete
+    .groups = "drop") |>
+  mutate(early_win_pct = W_early / G_early,
+         rem_ratio     = W_rem / G_rem,
+         final_ratio   = (W_early + W_rem) / G_total,
+         tier          = assign_tier(final_ratio))
+
+# One row per team-season with features + targets.
+# w = games left, scaled to average 1 
+team_season <- inner_join(features, targets, by = c("season", "team")) |>
+  mutate(split = case_when(season %in% train_seasons ~ "Train",
+                           season == test_season     ~ "Test",
+                           TRUE                      ~ "Live"),
+         w = G_rem / mean(G_rem))
+
+# The 14 EPA features
+epa_feats <- c("off_epa_per_play", "def_epa_allowed", "net_epa",
+               "off_pass_epa", "off_rush_epa",
+               "def_pass_epa_allowed", "def_rush_epa_allowed",
+               "off_success_rate", "def_success_allowed",
+               "off_early_down_epa", "off_late_down_epa",
+               "off_explosive_rate", "def_explosive_allowed",
+               "off_epa_sd")
+comb_feats    <- c(epa_feats, "early_win_pct")
+lm_epa_feats  <- setdiff(epa_feats, "net_epa")   # net_epa = off - def
+lm_comb_feats <- setdiff(comb_feats, "net_epa")
+
+# The three splits
+train <- filter(team_season, split == "Train")
+test  <- filter(team_season, split == "Test")
+live  <- filter(team_season, split == "Live")
+```
+
+## Data checks
+
+```{r}
+#| label: tbl-checks
+#| tbl-cap: "Data checks by split."
+# Checks right row counts, no NAs, game counts line up
+complete <- filter(team_season, split != "Live")
+checks <- team_season |>
+  group_by(Split = factor(split, c("Train", "Test", "Live"))) |>
+  summarise(
+    Seasons = paste(unique(range(season)), collapse = "--"),
+    `Team-seasons` = n(),
+    `Missing feature values` = sum(is.na(across(all_of(comb_feats)))),
+    `Games through Wk 9` = paste(range(G_early), collapse = "--"),
+    `Games remaining` = paste(range(G_rem), collapse = "--"),
+    `PBP games != schedule games` = sum(games_pbp != G_early))
+kable(checks)
+
+n_train <- nrow(train); n_test <- nrow(test); n_live <- nrow(live)
+# early + remaining games should add up to 16 or 17
+games_ok <- all(complete$G_early + complete$G_rem == complete$G_total) &&
+  all(!is.na(complete$rem_ratio))
+```
+
+The prepared data have `r n_train` training team-seasons, `r n_test` test team-seasons, and `r n_live` live 2026 teams, matching the planned counts. The check that games through Week 9 plus remaining games equal the season length (16 or 17) for every completed team-season `r if (games_ok) "passed" else "FAILED and needs investigation"`. No features needed scaling for XGBoost. For the linear models, features were centered and scaled using training-data means and standard deviations only.
+
+# Exploratory Data Analysis
+
+Only using the 2018-2024 training seasons here, so nothing about 2025 informs modeling choices.
+
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "Summary of features and targets, training seasons 2018-2024."
+# mean / sd / range of every input and target
+vars <- c(comb_feats, "rem_ratio", "final_ratio")
+train |>
+  select(all_of(vars)) |>
+  pivot_longer(everything(), names_to = "Variable") |>
+  mutate(Variable = factor(Variable, levels = vars)) |>
+  group_by(Variable) |>
+  summarise(Mean = mean(value), SD = sd(value),
+            Min = min(value), Max = max(value)) |>
+  kable(digits = 3)
+```
+
+```{r}
+#| label: fig-tiers
+#| fig-cap: "Final tiers by season. Each season has 32 teams."
+#| fig-height: 3.2
+# How many teams land in each tier season by season
+ggplot(train, aes(factor(season), fill = tier)) +
+  geom_bar() +
+  scale_fill_brewer(palette = "RdYlGn", drop = FALSE) +
+  labs(x = "Season", y = "Teams", fill = "Final tier")
+
+tier_share <- prop.table(table(train$tier))
+```
+
+@fig-tiers shows the four tiers are not evenly filled. Across the training seasons, `r pct(tier_share[["Bubble / Wildcard"]])` of teams finished Bubble / Wildcard, `r pct(tier_share[["Rebuilding"]])` Rebuilding, `r pct(tier_share[["Playoff Caliber"]])` Playoff Caliber, and `r pct(tier_share[["Super Bowl Contender"]])` Super Bowl Contender. Small classes will have noisy sensitivity on a 32-team test season.
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "Remaining-games win ratio against net EPA per play through Week 9 (left) and against the record through Week 9 (right). Each dot is one team-season from 2018-2024. Lines are least-squares fits."
+#| fig-height: 3.2
+# record vs EPA
+r_record <- cor(train$early_win_pct, train$rem_ratio)
+r_net    <- cor(train$net_epa, train$rem_ratio)
+# slope < 1 means records regress toward .500
+slope_record <- coef(lm(rem_ratio ~ early_win_pct, data = train))[[2]]
+
+train |>
+  select(rem_ratio,
+         `Win % through Week 9` = early_win_pct,
+         `Net EPA per play, Weeks 1-9` = net_epa) |>
+  pivot_longer(-rem_ratio) |>
+  ggplot(aes(value, rem_ratio)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~name, scales = "free_x") +
+  labs(x = NULL, y = "Win ratio after Week 9")
+```
+
+@fig-scatter previews the secondary question. The correlation between the remaining win ratio and early win percentage is `r fmt(r_record, 2)`, and with net EPA it is `r fmt(r_net, 2)`. The fitted slope on early win percentage is `r fmt(slope_record, 2)`, `r if (slope_record < 0.8) "well below" else "below"` 1. A team that is 2 games above .500 at midseason is expected to be much closer to .500 the rest of the way, which is regression to the mean. This is why the "keep winning at the same rate" baseline is weak and why a fitted record-only model was added as a second benchmark.
+
+```{r}
+#| label: fig-cor-target
+#| fig-cap: "Correlation of each input with the remaining-games win ratio (training seasons)."
+#| fig-height: 3.8
+# Correlation of each input with the target sorted
+cor_y <- tibble(
+  feature = comb_feats,
+  r = map_dbl(comb_feats, \(f) cor(train[[f]], train$rem_ratio)))
+
+ggplot(cor_y, aes(reorder(feature, r), r, fill = r > 0)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = "#2166ac", `FALSE` = "#b2182b")) +
+  labs(x = NULL, y = "Correlation with remaining win ratio")
+
+top_feat <- cor_y |> slice_max(abs(r), n = 1)
+low_feat <- cor_y |> slice_min(abs(r), n = 1)
+n_def_neg <- sum(cor_y$r[str_starts(cor_y$feature, "def_")] < 0)
+n_def     <- sum(str_starts(cor_y$feature, "def_"))
+```
+
+@fig-cor-target ranks the inputs. The strongest single correlate is `r top_feat$feature` ($r$ = `r fmt(top_feat$r, 2)`) and the weakest is `r low_feat$feature` ($r$ = `r fmt(low_feat$r, 2)`). `r n_def_neg` of the `r n_def` defensive measures correlate negatively, as expected, because lower EPA allowed is better. A weak correlation on its own does not mean a feature is useless, since it may still help in combination with others.
+
+```{r}
+#| label: fig-heatmap
+#| fig-cap: "Correlations among the inputs and the target (training seasons)."
+#| fig-height: 5.5
+# How much the features overlap with each other
+cm_feat <- cor(train[c(comb_feats, "rem_ratio")])
+as.data.frame(as.table(cm_feat)) |>
+  ggplot(aes(Var1, Var2, fill = Freq)) +
+  geom_tile() +
+  geom_text(aes(label = sprintf("%.1f", Freq)), size = 2) +
+  scale_fill_gradient2(low = "#b2182b", mid = "white", high = "#2166ac",
+                       limits = c(-1, 1)) +
+  labs(x = NULL, y = NULL, fill = "r") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+r_off_pass <- cm_feat["off_epa_per_play", "off_pass_epa"]
+r_off_succ <- cm_feat["off_epa_per_play", "off_success_rate"]
+```
+
+@fig-heatmap shows strong redundancy within groups. For example, overall offensive EPA correlates `r fmt(r_off_pass, 2)` with passing EPA and `r fmt(r_off_succ, 2)` with success rate. This does not hurt XGBoost's predictions, but it means variable importance will be split among correlated features, and it makes individual linear coefficients hard to interpret.
+
+```{r}
+#| label: fig-offdef
+#| fig-cap: "Offensive vs. defensive EPA through Week 9, colored by final tier. The defensive axis is reversed so better defenses are higher."
+#| fig-height: 3.8
+# offense vs defense, colored by how the season ended
+ggplot(train, aes(off_epa_per_play, def_epa_allowed, color = tier)) +
+  geom_point(alpha = 0.8) +
+  scale_y_reverse() +  # flip so good defenses are up top
+  scale_color_brewer(palette = "RdYlGn", drop = FALSE) +
+  labs(x = "Offensive EPA per play", y = "Defensive EPA allowed per play",
+       color = "Final tier")
+```
+
+In @fig-offdef, contenders sit mostly toward the upper right (good on both sides) and rebuilding teams toward the lower left, with overlap in the middle. That overlap is where the tier forecasts will be hardest.
+
+# Methodology
+
+## Models
+
+Six models were fit to the remaining win ratio. All six use the same splits and are converted to final ratios and tiers the same way.
+
+| Model | Inputs | Role |
+|:-----------------------|:-----------------------|:-----------------------|
+| Record baseline | `early_win_pct` (no fitting) | Predicts the team keeps its Weeks 1-9 win rate. |
+| Linear: record only | `early_win_pct` | Shrinks the record toward the mean. The fair reference for the secondary question. |
+| Linear: EPA | 13 EPA features | Interpretable benchmark (net EPA dropped because it is exactly offense minus defense). |
+| Linear: EPA + record | 13 EPA features + record | Tests whether a linear model gains from combining both. |
+| XGBoost: EPA | 14 EPA features | Main model, efficiency only. |
+| XGBoost: EPA + record | 14 EPA features + record | Main model, combined. |
+
+**Why XGBoost:** Gradient-boosted trees capture nonlinear effects and interactions (for example, a strong defense mattering more when the offense is average) without specifying them in advance. They are not affected by feature scaling and perform well on small tabular data with regularization. Framing the problem as regression keeps the information about how close a team is to a tier cutoff, which direct classification throws away. The linear models show how much of XGBoost's performance comes from flexibility rather than from the features themselves.
+
+**Weights:** Each team-season was weighted by its games remaining (scaled to mean 1), since a ratio over 9 games is less noisy than one over 7.
+
+## Cross-validation and tuning
+
+Teams in the same season share rule changes, officiating trends, and opponents, so random folds would leak information between training and validation. All cross-validation therefore used **leave-one-season-out** folds on 2018-2024: seven folds, each holding out one full season.
+
+XGBoost was tuned with `xgb.cv` over a grid of learning rate (`eta` 0.03, 0.1), tree depth (`max_depth` 2, 3, 4), and minimum child weight (1, 5, 10), with `subsample` and `colsample_bytree` fixed at 0.8. The number of rounds was chosen by early stopping on cross-validated RMSE (patience 50, maximum 2,000). Tuning was run separately for the 14- and 15-feature models with a fixed seed.
+
+```{r}
+#| label: tuning
+# Same settings every time
+xgb_params <- function(eta, max_depth, min_child_weight) {
+  list(objective = "reg:squarederror", eval_metric = "rmse",
+       eta = eta, max_depth = max_depth,
+       min_child_weight = min_child_weight,
+       subsample = 0.8, colsample_bytree = 0.8, nthread = 1)
+}
+
+# xgboost wants its own matrix format 
+make_dmat <- function(df, feats, label = TRUE) {
+  x <- as.matrix(df[, feats])
+  if (label) xgb.DMatrix(x, label = df$rem_ratio, weight = df$w)
+  else xgb.DMatrix(x)
+}
+
+tune_xgb <- function(df, feats) {
+  dtrain <- make_dmat(df, feats)
+  # One fold per season so a season is never split across train/validation
+  folds  <- unname(split(seq_len(nrow(df)), df$season))
+  # 18 combos total
+  grid   <- expand_grid(eta = c(0.03, 0.1), max_depth = c(2, 3, 4),
+                        min_child_weight = c(1, 5, 10))
+  pmap(grid, function(eta, max_depth, min_child_weight) {
+    set.seed(seed)
+    # Early stopping picks the number of trees for us
+    cv <- xgb.cv(params = xgb_params(eta, max_depth, min_child_weight),
+                 data = dtrain, nrounds = 2000, folds = folds,
+                 early_stopping_rounds = 50, verbose = 0)
+    log <- as.data.frame(cv$evaluation_log)
+    # Column name differs a bit across xgboost versions
+    col <- grep("^test.*rmse.*mean$", names(log), value = TRUE)[1]
+    i   <- which.min(log[[col]])
+    tibble(eta, max_depth, min_child_weight,
+           nrounds = i, cv_rmse = log[[col]][i])
+  }) |>
+    list_rbind() |>
+    arrange(cv_rmse)
+}
+
+# Tune both versions keep the best row of each
+tune_epa  <- tune_xgb(train, epa_feats)
+tune_comb <- tune_xgb(train, comb_feats)
+best_epa  <- tune_epa[1, ]
+best_comb <- tune_comb[1, ]
+```
+
+```{r}
+#| label: tbl-tuning
+#| tbl-cap: "Best three XGBoost settings for each feature set (leave-one-season-out CV RMSE on the remaining win ratio)."
+bind_rows(`EPA (14)` = head(tune_epa, 3),
+          `EPA + record (15)` = head(tune_comb, 3), .id = "Features") |>
+  kable(digits = 4)
+```
+
+The selected settings were `eta` = `r best_epa$eta`, `max_depth` = `r best_epa$max_depth`, `min_child_weight` = `r best_epa$min_child_weight` with `r best_epa$nrounds` rounds for the EPA model, and `eta` = `r best_comb$eta`, `max_depth` = `r best_comb$max_depth`, `min_child_weight` = `r best_comb$min_child_weight` with `r best_comb$nrounds` rounds for the combined model.
+
+## Evaluation design
+
+1.  **Seven-season comparison:** Each model was refit seven times, each time leaving out one training season and predicting it. This gives out-of-sample predictions for all 224 training team-seasons and a per-season RMSE to check stability. The XGBoost variant with the lower RMSE here was chosen as the final model *before* looking at 2025. Because the XGBoost settings were tuned on these same folds, XGBoost's numbers in this step are slightly optimistic.
+2.  **2025** **holdout:** All models were refit on 2018-2024 and used to predict 2025, which played no part in tuning or selection.
+3.  **Metrics:** RMSE and MAE on the remaining win ratio, RMSE and MAE on the rebuilt final ratio, tier accuracy, accuracy within one tier, and quadratic weighted kappa. The final-ratio error is smaller by construction, because it equals the remaining-ratio error scaled by $G_{\text{rem}} / G_{\text{total}}$, so the two are reported separately.
+
+```{r}
+#| label: model-functions
+# Win ratios can't go below 0 or above 1
+clamp <- function(x) pmin(pmax(x, 0), 1)
+
+# Fit / predict with the tuned settings
+xgb_fit <- function(tr, feats, p) {
+  set.seed(seed)
+  xgb.train(params = xgb_params(p$eta, p$max_depth, p$min_child_weight),
+            data = make_dmat(tr, feats), nrounds = p$nrounds, verbose = 0)
+}
+xgb_pred <- function(fit, va, feats) {
+  predict(fit, make_dmat(va, feats, label = FALSE))
+}
+
+# Linear model
+lm_fit_predict <- function(tr, va, feats) {
+  mu <- map_dbl(tr[feats], mean)
+  s  <- map_dbl(tr[feats], sd)
+  sc <- function(d) as_tibble(scale(as.matrix(d[feats]), center = mu, scale = s))
+  dtr <- sc(tr) |> mutate(rem_ratio = tr$rem_ratio, w = tr$w)
+  fit <- lm(reformulate(feats, "rem_ratio"), data = dtr, weights = w)
+  unname(predict(fit, newdata = sc(va)))
+}
+
+model_levels <- c("Record baseline", "Linear: record only",
+                  "Linear: EPA", "Linear: EPA + record",
+                  "XGBoost: EPA", "XGBoost: EPA + record")
+
+# Train all six models on `tr`, predict `va` then rebuild the final ratio and tier from banked wins + predicted wins
+predict_all <- function(tr, va) {
+  keys <- va |>
+    select(season, team, G_early, W_early, G_rem, G_total,
+           early_win_pct, rem_ratio, final_ratio, tier)
+  preds <- list(
+    "Record baseline"       = va$early_win_pct,  # just keep the same pace
+    "Linear: record only"   = lm_fit_predict(tr, va, "early_win_pct"),
+    "Linear: EPA"           = lm_fit_predict(tr, va, lm_epa_feats),
+    "Linear: EPA + record"  = lm_fit_predict(tr, va, lm_comb_feats),
+    "XGBoost: EPA"          = xgb_pred(xgb_fit(tr, epa_feats, best_epa),
+                                       va, epa_feats),
+    "XGBoost: EPA + record" = xgb_pred(xgb_fit(tr, comb_feats, best_comb),
+                                       va, comb_feats))
+  imap(preds, \(p, m) mutate(keys, model = m, pred_rem = clamp(p))) |>
+    list_rbind() |>
+    mutate(model      = factor(model, levels = model_levels),
+           pred_final = (W_early + pred_rem * G_rem) / G_total,  # the key formula
+           pred_tier  = assign_tier(pred_final))
+}
+
+# Quadratic weighted kappa
+wkappa <- function(truth, pred) {
+  k <- length(tier_levels)
+  O <- table(factor(truth, tier_levels), factor(pred, tier_levels))
+  W <- outer(1:k, 1:k, \(i, j) (i - j)^2 / (k - 1)^2)
+  E <- outer(rowSums(O), colSums(O)) / sum(O)
+  1 - sum(W * O) / sum(W * E)
+}
+
+# All the metrics for each model in one table
+score <- function(d) {
+  d |>
+    group_by(model) |>
+    summarise(
+      rmse_rem   = sqrt(mean((pred_rem - rem_ratio)^2)),
+      mae_rem    = mean(abs(pred_rem - rem_ratio)),
+      rmse_final = sqrt(mean((pred_final - final_ratio)^2)),
+      mae_final  = mean(abs(pred_final - final_ratio)),
+      acc        = mean(pred_tier == tier),
+      within1    = mean(abs(as.integer(pred_tier) - as.integer(tier)) <= 1),
+      wkappa     = wkappa(tier, pred_tier),
+      .groups = "drop")
+}
+
+score_cols <- c("Model", "RMSE (remaining)", "MAE (remaining)",
+                "RMSE (final)", "MAE (final)", "Tier accuracy",
+                "Within one tier", "Weighted kappa")
+```
+
+# Model Evaluation and Results
+
+## Seven-season comparison (leave one season out)
+
+```{r}
+#| label: loso
+# Hold out each training season in turn train on the other six
+loso <- map(train_seasons, \(s) {
+  predict_all(filter(train, season != s), filter(train, season == s))
+}) |>
+  list_rbind()
+loso_scores <- score(loso)
+
+# Pull out the RMSEs so the text can quote them
+L  <- deframe(select(loso_scores, model, rmse_rem))
+b  <- L[["Record baseline"]];  ro <- L[["Linear: record only"]]
+le <- L[["Linear: EPA"]];      lc <- L[["Linear: EPA + record"]]
+xe <- L[["XGBoost: EPA"]];     xc <- L[["XGBoost: EPA + record"]]
+
+# Pick the better XGBoost version here before looking at 2025
+final_name  <- if (xc <= xe) "XGBoost: EPA + record" else "XGBoost: EPA"
+final_feats <- if (xc <= xe) comb_feats else epa_feats
+final_par   <- if (xc <= xe) best_comb else best_epa
+best_overall <- names(L)[which.min(L)]
+
+# RMSE per held-out season and how often the final model beat record-only
+by_season <- loso |>
+  group_by(model, season) |>
+  summarise(rmse = sqrt(mean((pred_rem - rem_ratio)^2)), .groups = "drop")
+n_beat_ro <- by_season |>
+  filter(model %in% c(final_name, "Linear: record only")) |>
+  pivot_wider(names_from = model, values_from = rmse) |>
+  summarise(n = sum(.data[[final_name]] < .data[["Linear: record only"]])) |>
+  pull(n)
+
+# Rough noise floor: binomial SD of a win ratio over the remaining games
+noise_ref <- with(train, sqrt(mean(final_ratio * (1 - final_ratio) / G_rem)))
+
+cmp <- function(a, ref) if (a < ref) "lower" else "higher"
+rel <- function(a, ref) pct(abs(1 - a / ref))
+```
+
+```{r}
+#| label: tbl-loso
+#| tbl-cap: "Out-of-sample performance on the 224 training team-seasons, each season predicted by a model trained on the other six."
+kable(loso_scores, digits = 3, col.names = score_cols)
+```
+
+```{r}
+#| label: fig-loso
+#| fig-cap: "RMSE on the remaining win ratio for each held-out training season."
+#| fig-height: 3.5
+ggplot(by_season, aes(season, rmse, color = model)) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = train_seasons) +
+  labs(x = "Held-out season", y = "RMSE (remaining win ratio)",
+       color = NULL) +
+  theme(legend.position = "bottom") +
+  guides(color = guide_legend(nrow = 2))
+```
+
+Across the seven held-out seasons (@tbl-loso), the record baseline had a remaining-ratio RMSE of `r fmt(b)`. Fitting a line to the record alone gave `r fmt(ro)`, which is `r rel(ro, b)` `r cmp(ro, b)`. `r if (ro < b) "Accounting for regression to the mean alone fixes part of what a naive reading of the standings gets wrong." else ""` The EPA-only models gave `r fmt(le)` (linear) and `r fmt(xe)` (XGBoost), and the combined models gave `r fmt(lc)` (linear) and `r fmt(xc)` (XGBoost). The lowest RMSE overall was from **`r best_overall`**.
+
+**`r final_name`** was selected as the final XGBoost model. It beat the record-only linear model in `r n_beat_ro` of 7 seasons (@fig-loso), so `r if (n_beat_ro >= 5) "its advantage was consistent across seasons, not driven by one unusual year" else "its advantage was not consistent across seasons, and the overall difference should be read with caution"`.
+
+For context, even a model that knew each team's true strength could not predict the outcome of 7 to 9 games exactly. A rough binomial reference for that game-to-game noise is about `r fmt(noise_ref)` in remaining win ratio. `r if (min(L) < 1.15 * noise_ref) "The best models are close to that level, which means most of the remaining error comes from the noise in individual game outcomes, not from missing features." else "The best models remain well above that level, so better features could still reduce the error."`
+
+## 2025 holdout
+
+```{r}
+#| label: holdout
+# The real test: train on 2018-2024, predict 2025
+hold        <- predict_all(train, test)
+hold_scores <- score(hold)
+H <- hold_scores |> filter(model == final_name)
+Hb  <- hold_scores |> filter(model == "Record baseline")
+Hro <- hold_scores |> filter(model == "Linear: record only")
+HH  <- deframe(select(hold_scores, model, rmse_rem))
+best_hold <- names(HH)[which.min(HH)]
+epa_models <- c("Linear: EPA", "Linear: EPA + record",
+                "XGBoost: EPA", "XGBoost: EPA + record")
+best_epa_hold <- min(HH[epa_models])
+```
+
+```{r}
+#| label: tbl-holdout
+#| tbl-cap: "Performance on the 2025 holdout (models trained on 2018-2024)."
+kable(hold_scores, digits = 3, col.names = score_cols)
+```
+
+On the 32 teams of 2025 (@tbl-holdout), the final model (`r final_name`) had a remaining-ratio RMSE of `r fmt(H$rmse_rem)`, compared with `r fmt(Hb$rmse_rem)` for the record baseline and `r fmt(Hro$rmse_rem)` for the record-only linear model. After rebuilding the final ratio, it placed `r pct(H$acc)` of teams in the correct tier and `r pct(H$within1)` within one tier, with a weighted kappa of `r fmt(H$wkappa, 2)`. The record baseline's tier accuracy was `r pct(Hb$acc)` (weighted kappa `r fmt(Hb$wkappa, 2)`).
+
+The lowest 2025 RMSE came from `r best_hold` (`r fmt(min(HH))`). `r if (best_epa_hold > HH[["Linear: record only"]]) paste0("In 2025, none of the EPA models beat the record-only linear model on RMSE (best EPA model ", fmt(best_epa_hold), "), the reverse of the seven-season result. This is discussed under Interpretation.") else "The EPA models also beat the record-only linear model in 2025, matching the seven-season result."` With only 32 teams, a difference of one or two teams changes accuracy by 3 to 6 percentage points, so the seven-season comparison above is the more reliable ranking of the models.
+
+```{r}
+#| label: fig-pred-actual
+#| fig-cap: "Predicted vs. actual final win ratio, 2025 holdout. Dashed lines mark the tier cutoffs; points on the diagonal are perfect forecasts."
+#| fig-height: 3.4
+# Tier cutoffs as dashed lines
+cuts <- c(0.41, 0.53, 0.65)
+hold |>
+  filter(model %in% c("Record baseline", "Linear: record only", final_name)) |>
+  ggplot(aes(pred_final, final_ratio)) +
+  geom_abline(color = "grey50") +
+  geom_hline(yintercept = cuts, linetype = "dashed", color = "grey70") +
+  geom_vline(xintercept = cuts, linetype = "dashed", color = "grey70") +
+  geom_point(alpha = 0.7) +
+  facet_wrap(~model) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "Predicted final win ratio", y = "Actual final win ratio")
+```
+
+```{r}
+#| label: fig-confusion
+#| fig-cap: "Confusion matrix for the final model, 2025 holdout."
+#| fig-height: 3.4
+# Confusion matrix for the final model
+hold_final <- filter(hold, model == final_name)
+cm <- confusionMatrix(data = hold_final$pred_tier, reference = hold_final$tier)
+
+as.data.frame(cm$table) |>
+  ggplot(aes(Reference, Prediction, fill = Freq)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = Freq)) +
+  scale_fill_gradient(low = "white", high = "#2166ac") +
+  labs(x = "Actual tier", y = "Predicted tier", fill = "Teams") +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+```
+
+```{r}
+#| label: tbl-sens
+#| tbl-cap: "Per-tier sensitivity and specificity for the final model, 2025 holdout."
+tibble(Tier = tier_levels,
+       `Actual teams` = as.vector(colSums(cm$table)),
+       Sensitivity = cm$byClass[, "Sensitivity"],
+       Specificity = cm$byClass[, "Specificity"]) |>
+  kable(digits = 2)
+```
+
+@fig-confusion and @tbl-sens show where the tier errors fall. `r pct(H$within1)` of teams were placed within one tier, so `r if (H$within1 >= 0.9) "nearly all misses were off by a single tier" else "some misses were off by two or more tiers"`. Teams near a cutoff (the dashed lines in @fig-pred-actual) are the hardest to place, because a single game moves them between tiers.
+
+```{r}
+#| label: tbl-misses
+#| tbl-cap: "The six largest final-ratio errors for the final model, 2025 holdout."
+# Biggest whiffs
+hold_final |>
+  mutate(err = pred_final - final_ratio) |>
+  slice_max(abs(err), n = 6) |>
+  transmute(Team = team,
+            `Wins thru Wk 9` = paste0(W_early, " of ", G_early),
+            `Predicted wins` = round(pred_final * G_total, 1),
+            `Actual wins` = final_ratio * G_total,
+            `Predicted tier` = pred_tier,
+            `Actual tier` = tier) |>
+  kable()
+```
+
+These are the teams whose second half differed most from what their Weeks 1-9 efficiency suggested. Events after Week 9, such as injuries, trades, or coaching changes, are not in the data and are a likely source of such misses.
+
+## Variable importance
+
+```{r}
+#| label: fig-importance
+#| fig-cap: "Gain-based variable importance for the final XGBoost model trained on 2018-2024."
+#| fig-height: 3.6
+# Which features the trees leaned on most
+final_fit <- xgb_fit(train, final_feats, final_par)
+imp <- as_tibble(xgb.importance(model = final_fit))
+
+ggplot(imp, aes(reorder(Feature, Gain), Gain)) +
+  geom_col(fill = "#2166ac") +
+  coord_flip() +
+  labs(x = NULL, y = "Share of total gain")
+
+top3 <- imp |> slice_max(Gain, n = 3)
+rec_rank <- match("early_win_pct", imp$Feature)
+```
+
+The three most important features in the final model were `r top3$Feature[1]` (`r pct(top3$Gain[1])` of total gain), `r top3$Feature[2]` (`r pct(top3$Gain[2])`), and `r top3$Feature[3]` (`r pct(top3$Gain[3])`). `r if (final_name == "XGBoost: EPA + record") paste0("Early win percentage ranked ", rec_rank, " of ", nrow(imp), ".") else "The final model does not use early win percentage."` Because many features are strongly correlated (@fig-heatmap), importance is shared among them. The ranking says which family of measures matters, not that any single one is irreplaceable.
+
+## Sensitivity check: excluding 2020
+
+```{r}
+#| label: tbl-no2020
+#| tbl-cap: "2025 holdout RMSE on the remaining win ratio, training with and without the 2020 season."
+# Rerun the 2025 test without the COVID season
+no2020 <- predict_all(filter(train, season != 2020), test) |> score()
+tibble(Model = hold_scores$model,
+       `With 2020` = hold_scores$rmse_rem,
+       `Without 2020` = no2020$rmse_rem) |>
+  kable(digits = 3)
+
+shift <- set_names(no2020$rmse_rem - hold_scores$rmse_rem,
+                   as.character(hold_scores$model))
+max_shift <- max(abs(shift))
+max_model <- names(shift)[which.max(abs(shift))]
+lin_shift <- max(abs(shift[c("Linear: record only", "Linear: EPA",
+                             "Linear: EPA + record")]))
+```
+
+Dropping the 2020 season changed holdout RMSE by at most `r fmt(max_shift)` (@tbl-no2020). The largest change was for `r max_model` (`r fmt(HH[[max_model]])` with 2020, `r fmt(HH[[max_model]] + shift[[max_model]])` without), while no linear model moved by more than `r fmt(lin_shift)`. These shifts are smaller than the season-to-season differences in @fig-loso, so 2020 was kept. The tree models are somewhat more sensitive than the linear models to which seasons they are trained on.
+
+## 2026 forecast
+
+```{r}
+#| label: tbl-forecast
+#| tbl-cap: "2026 forecast from NFL Weeks 1-9, final model trained on 2018-2025. Ties count as half a win."
+# Retrain on everything we have (2018-2025) and forecast 2026
+full <- bind_rows(train, test)
+fc <- predict_all(full, live)
+
+fc |>
+  filter(model %in% c(final_name, "Linear: record only")) |>
+  select(team, W_early, G_early, G_total, model, pred_rem, pred_final,
+         pred_tier) |>
+  pivot_wider(names_from = model,
+              values_from = c(pred_rem, pred_final, pred_tier)) |>
+  transmute(
+    Team = team,
+    `Wk 1-9` = paste0(W_early, "-", G_early - W_early),
+    `Pred. win % rest` = pct(.data[[paste0("pred_rem_", final_name)]]),
+    `Proj. wins` = round(.data[[paste0("pred_final_", final_name)]] * G_total, 1),
+    `Proj. tier` = .data[[paste0("pred_tier_", final_name)]],
+    `Tier from record only` = .data[["pred_tier_Linear: record only"]]) |>
+  arrange(desc(`Proj. wins`)) |>
+  kable()
+
+# How many teams the model and the record-only model put in different tiers
+n_disagree <- fc |>
+  filter(model %in% c(final_name, "Linear: record only")) |>
+  select(team, model, pred_tier) |>
+  pivot_wider(names_from = model, values_from = pred_tier) |>
+  summarise(n = sum(.data[[final_name]] != .data[["Linear: record only"]])) |>
+  pull(n)
+```
+
+For 2026 the model was refit on all eight completed seasons (2018-2025) with the same settings. @tbl-forecast lists each team's projected wins and tier. The last column comes from the record-only linear model, which already pulls records toward .500. Disagreements between the two columns therefore show what EPA adds, not just regression to the mean. The two disagree on the tier of `r n_disagree` of `r n_live` teams. Those are the teams whose efficiency says their record is misleading, and they are the most informative test of the model when the season ends.
+
+# Interpretation and Discussion
+
+**Main question:** Partly. The final model forecasts the rest of the season better than taking the standings at face value, but not by much, and its errors are large. On the 2025 holdout its RMSE on the remaining ratio was `r fmt(H$rmse_rem)`, about `r round(H$rmse_rem * 8, 1)` wins over 8 games. That is well above the rough noise level of `r fmt(noise_ref)` from game-to-game variation alone, so better inputs could still help. Its tier forecasts were exactly right for `r pct(H$acc)` of 2025 teams and within one tier for `r pct(H$within1)` (weighted kappa `r fmt(H$wkappa, 2)`), compared with `r pct(Hb$acc)` and `r fmt(Hb$wkappa, 2)` for the standings taken at face value. It clears the benchmark set in the midterm feedback, beating the standings, in both the seven-season comparison (`r fmt(xe)` vs. `r fmt(b)`) and in 2025, though only narrowly in 2025 (`r fmt(H$rmse_rem)` vs. `r fmt(Hb$rmse_rem)`). A tier forecast is a statement about likely ranges, not a guarantee, and the cutoffs turn small errors into tier misses.
+
+**Secondary question: does EPA add information beyond the record?:** A small yes, with an important caveat. The fair comparison is against the record-only linear model, which already corrects for regression to the mean. Across the seven training seasons, the best EPA model had an RMSE of `r fmt(min(le, lc, xe, xc))` against `r fmt(ro)` for the record alone, `r if (min(le, lc, xe, xc) < ro) paste0("a ", rel(min(le, lc, xe, xc), ro), " reduction")` that held in `r n_beat_ro` of 7 seasons. In 2025 the result reversed: the record-only model (`r fmt(HH[["Linear: record only"]])`) beat every EPA model (best `r fmt(best_epa_hold)`). A gain of a few percent on average that a single season can reverse is real but modest. Most of what the standings get wrong is regression to the mean, which a one-variable model captures. EPA adds a smaller refinement on top, which is consistent with efficiency being measured over hundreds of plays and record over a handful of games, but the evidence for it is not strong enough to call decisive.
+
+**XGBoost vs. linear regression:** The comparison is mixed. XGBoost had the lower error across the seven seasons (`r fmt(xe)` vs. `r fmt(le)` for the EPA-only models), but linear regression was lower in 2025 (`r fmt(HH[["Linear: EPA"]])` vs. `r fmt(HH[["XGBoost: EPA"]])`). Differences of about 0.01 are smaller than the season-to-season swings in @fig-loso, so neither model clearly wins. With 224 rows and a noisy target, the extra flexibility of trees buys little, and the 2020 check suggests the tree models are also more sensitive to which seasons they are trained on. On small, noisy data a simple model is a good competitor and should always be fit alongside the complex one.
+
+**Implications:** A midseason record should be shrunk toward .500 (the fitted slope on early win percentage was only `r fmt(slope_record, 2)`), and efficiency data are a sensible but modest refinement on top of that. For a decision such as buying or selling at the trade deadline, the model is most useful in flagging teams whose record and efficiency disagree (@tbl-forecast), not in placing every team in an exact tier.
+
+**Limitations:**
+
+- The test season has 32 teams spread over four tiers, so tier-level metrics on 2025 are noisy. The seven-season comparison is the more reliable ranking.
+- The model sees only Weeks 1-9 performance. Injuries, trades, and coaching changes after Week 9, and the difficulty of each team's remaining schedule, are not included and are likely behind several of the largest misses.
+- XGBoost's seven-season numbers are slightly optimistic because tuning used the same folds. The 2025 holdout has no such bias.
+- Tier accuracy partly reflects the known record, since $W_{\text{early}}$ is part of the rebuilt final ratio. This is why the remaining-ratio error and the baselines are reported alongside it.
+
+**Future work:** Score the 2026 forecasts in January 2027. Add strength of the remaining schedule (the opponents' Weeks 1-9 net EPA) as an input, and test whether quarterback-specific EPA improves forecasts for teams that change quarterbacks.
+
+# Team Contributions
+
+This was an individual project. I carried out every phase:
+
+| Role | Responsibilities |
+|:-----------------------------------|:-----------------------------------|
+| Data acquisition and engineering | Loading and filtering play-by-play and schedule data, feature construction, target split at Week 9 |
+| Model building and tuning | XGBoost tuning with season folds, linear and baseline models |
+| Evaluation | Seven-season comparison, 2025 holdout, tier metrics, variable importance, sensitivity check |
+| Forecasting and reporting | 2026 forecast, written report, and scoring the forecast after the season |
+
+# References
+
+- Carl, S. and Baldwin, B. *nflfastR: Functions to Efficiently Access NFL Play by Play Data.* <https://www.nflfastr.com>
+- Ho, T. and Carl, S. *nflreadr: Download nflverse Data.* <https://nflreadr.nflverse.com>
+- Chen, T. and Guestrin, C. (2016). XGBoost: A Scalable Tree Boosting System. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785--794.
+- Kuhn, M. (2008). Building Predictive Models in R Using the caret Package. *Journal of Statistical Software*, 28(5).
+
+{{< pagebreak >}}
+
+# Appendix: R Code
+
+```{r}
+#| label: appendix
+#| ref.label: !expr setdiff(knitr::all_labels(), "appendix")
+#| echo: true
+#| eval: false
+```

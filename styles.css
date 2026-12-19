@@ -1,0 +1,32 @@
+/* Resume entries: name/title on the left, date/location on the right */
+.entry {
+  margin-top: 1.1rem;
+  margin-bottom: 0.3rem;
+}
+
+.entry p {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+}
+
+.entry .when {
+  white-space: nowrap;
+}
+
+/* Skills table: no header row, light lines */
+.skills thead {
+  display: none;
+}
+
+.skills td {
+  vertical-align: top;
+}
+
+/* Home page: left-align the text below the centered title */
+div.quarto-about-jolla main {
+  align-self: stretch;
+  text-align: left !important;
+}

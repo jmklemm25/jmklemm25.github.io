@@ -1,0 +1,112 @@
+---
+title: "Resume"
+page-layout: article
+toc: true
+toc-location: right
+---
+
+[jmklemm25@gmail.com](mailto:jmklemm25@gmail.com) · [github.com/jmklemm25](https://github.com/jmklemm25) · [Download PDF](resume.pdf){.btn .btn-outline-primary .btn-sm}
+
+## Education
+
+::: {.entry}
+[**University of Oklahoma**]{.what} [Expected Aug 2027]{.when}
+
+[*Master of Science in Applied Statistics (GPA: 4.00)*]{.what} [*Norman, Oklahoma*]{.when}
+:::
+
+- Relevant Coursework: Mathematical Statistics, Applied Statistical Methods, Applied Regression Analysis, Advanced Data Analytics, Bayesian Statistics, and Advanced Statistical Methods
+
+::: {.entry}
+[**Colorado State University**]{.what} [Aug 2019 – May 2022]{.when}
+
+[*Bachelor of Science in Biochemistry (GPA: 4.00)*]{.what} [*Fort Collins, Colorado*]{.when}
+:::
+
+- Relevant Coursework: Molecular Genetics and Physical Biochemistry
+
+::: {.entry}
+[**Front Range Community College**]{.what} [Aug 2016 – May 2019]{.when}
+
+[*Associate of Science in Biology (GPA: 4.00)*]{.what} [*Fort Collins, Colorado*]{.when}
+:::
+
+- Relevant Coursework: Calculus I–III and Linear Algebra
+
+## Experience
+
+::: {.entry}
+[**Colorado State University**]{.what} [05/26 – Present]{.when}
+
+[*Data Science Coordinator (Part-Time) \| Less than 20 hours/week (varies)*]{.what} [*Fort Collins, CO*]{.when}
+:::
+
+- Conducted psychometric analyses of survey scales using exploratory and confirmatory factor analysis (EFA/CFA) and Rasch analysis to evaluate scale structure and item performance.
+- Contributed to survey instrument design, including recommendations on Likert response-scale format.
+- Developed NLP and machine learning pipelines (text embeddings, UMAP, supervised classification) to organize and code open-ended survey responses, with code version-controlled in GitHub.
+- Translate analytic results into plain-language findings and draft methods sections for research manuscripts.
+
+::: {.entry}
+[**University of Wyoming (USDA-APHIS Contractor)**]{.what} [08/23 – 12/25]{.when}
+
+[*Research Associate III \| 40 hours/week*]{.what} [*Laramie, WY*]{.when}
+:::
+
+- Built and validated predictive models in R and Python for antimicrobial resistance forecasting, integrating whole-genome sequencing features with bioprocess and environmental covariates.
+- Presented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.
+- Assisted with quality reviews of laboratory documentation, SOPs, and records in support of NAHLN and A2LA accreditation, strengthening documentation and data traceability.
+- Ran routine HPAI diagnostic testing (sample processing, qPCR) and passed NAHLN proficiency testing for HPAI VetMax qPCR and AgPath subtyping assays.
+
+::: {.entry}
+[**USDA Animal and Plant Health Inspection Service**]{.what} [10/22 – 08/23]{.when}
+
+[*Biological Science Technician \| 40 hours/week*]{.what} [*Fort Collins, CO*]{.when}
+:::
+
+- Automated 4PL/5PL nonlinear curve fitting and quality-control checks in R/Python, replacing manual Excel workflows and cutting analysis time from hours to minutes; derived endpoint titers, IC50 values, and assay concordance metrics.
+- Supported national SARS-CoV-2 surveillance in wildlife and calculated serostatus classifications for avian influenza serosurveillance in feral swine.
+- Drafted an SOP for Sanger sequencer maintenance and a sequencing protocol for the SARS-CoV-2 S region.
+
+## Projects
+
+::: {.entry}
+[**Automated Scoring of Open-Ended Responses** \| *Python, SBERT, Hugging Face*]{.what} [In Progress]{.when}
+:::
+
+- Training a model on sentence embeddings to score open-ended responses on a 1–5 scale with class probabilities to flag edge cases for human review; to be released on Hugging Face as a free tool for educators.
+
+::: {.entry}
+[**Introduction to Factor Analysis with R** \| *R, psych, lavaan*]{.what} [Nov 2026]{.when}
+:::
+
+- Wrote an R Markdown tutorial covering exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every component of the model output.
+
+::: {.entry}
+[**[Predicting NFL Team Performance Tiers](projects/nfl.qmd)** \| *R, XGBoost, nflverse*]{.what} [Dec 2026]{.when}
+:::
+
+- Built a team-season dataset (2018–2025, 256 team-seasons) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.
+
+::: {.entry}
+[**Predicting Antimicrobial Resistance in *E. coli*** \| *R, Python, WGS*]{.what} [June 2025]{.when}
+:::
+
+- Combined automated-bioreactor evolution experiments with whole-genome sequencing to identify early genetic indicators of resistance; presented as a first-author poster at ASM Microbe 2025.
+
+## Technical Skills
+
+| | |
+|:--|:--|
+| **Statistical Software & Data** | R, Python, SQL, Excel, Qualtrics, Git/GitLab/GitHub, SAS |
+| **Survey Research** | Survey Data Management and Quality Control, Instrument Design, Psychometrics (EFA, CFA, Rasch Analysis), Coding of Open-Ended Responses |
+| **Statistical Methods** | Regression, Bayesian Methods, Experimental Design, Multivariate Analysis (PCA, LDA, Factor Analysis), Machine Learning (SVM, Random Forest, XGBoost, Neural Networks), NLP (Text Embeddings, UMAP) |
+| **Research Communication** | Manuscript Methods Sections, SOP and Protocol Writing, Conference Presentations, Good Documentation Practices |
+| **Laboratory** | qPCR/qRT-PCR, RNA Extraction, Whole-Genome Sequencing, ELISA, sVNT, LC-MS/MS Sample Prep |
+
+: {.skills tbl-colwidths="[28,72]"}
+
+## Publications
+
+Chalkowski K., Miller R.S., Chandler J.C., et al., **Klemm J.**, et al. Elevated Exposure to Influenza A Viruses in Wild Pigs (*Sus scrofa*), Texas, USA. *Journal of Wildlife Diseases* 62(1):185–191 (2026).
+
+Bevins S.N., Chipman R.B., Beckerman S.F., et al., **Klemm J.**, et al. SARS-CoV-2 occurrence in cervids in the United States and US territories. *Scientific Reports* 16:5285 (2026).

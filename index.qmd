@@ -1,0 +1,43 @@
+---
+title: "Jason M. Klemm"
+subtitle: "Applied Statistics · Psychometrics · Machine Learning"
+image: profile.jpg
+about:
+  template: jolla
+  image-shape: round
+  image-width: 12em
+  links:
+    - icon: github
+      text: GitHub
+      href: https://github.com/jmklemm25
+    - icon: envelope
+      text: Email
+      href: mailto:jmklemm25@gmail.com
+    - icon: file-earmark-pdf
+      text: Resume
+      href: resume.pdf
+---
+
+::: {.home-text}
+
+I'm a statistician and data scientist with a background in biochemistry. I'm finishing an M.S. in Applied Statistics at the University of Oklahoma and working part-time as a Data Science Coordinator at Colorado State University. There I analyze national survey data using factor analysis, Rasch models and NLP pipelines.
+
+Before statistics, I spent several years in USDA-APHIS laboratories. I ran diagnostic testing, supported wildlife disease surveillance and built predictive models for antimicrobial resistance. That background shapes how I work: careful with data quality, focused on reproducible code, and clear about what results actually mean.
+
+## Currently
+
+- **Automated scoring of open-ended responses:** training a sentence-embedding model to score written answers on a 1–5 scale, to be released free for educators on Hugging Face.
+- **M.S. in Applied Statistics** at the University of Oklahoma, expected August 2027.
+
+## Featured work
+
+- [**Predicting NFL Team Performance Tiers**](projects/nfl.qmd): XGBoost on eight seasons of play-by-play data to forecast how teams finish from early-season efficiency.
+- **Introduction to Factor Analysis with R:** a tutorial on EFA and CFA with plain-language interpretation of the model output.
+
+See all [projects](projects.qmd) or the full [resume](resume.qmd).
+
+## Interests
+
+Psychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean
+
+:::

@@ -1,8 +1,24 @@
 project:
   type: website
   output-dir: docs
+  resources:
+    - resume.pdf
+execute:
+  freeze: auto
 website:
   title: "Jason M. Klemm"
+  navbar:
+    left:
+      - text: Home
+        href: index.qmd
+      - text: Resume
+        href: resume.qmd
+      - text: Projects
+        href: projects.qmd
+    right:
+      - icon: github
+        href: https://github.com/jmklemm25
 format:
   html:
     theme: cosmo
+    css: styles.css
