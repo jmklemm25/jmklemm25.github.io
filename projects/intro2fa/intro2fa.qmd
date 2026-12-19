@@ -3,7 +3,7 @@ title: "Introduction to Factor Analysis with R"
 description: "A tutorial on exploratory and confirmatory factor analysis with psych and lavaan, with plain-language interpretation of the output"
 author: "Jason M. Klemm"
 date: 2026-11-23
-image: fa.png
+image: fa.jpg
 categories: [R, psychometrics, tutorial]
 bibliography: proj3.bib
 csl: nature.csl
