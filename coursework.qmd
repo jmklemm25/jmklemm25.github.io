@@ -55,8 +55,6 @@ title: "Coursework"
 
 ## MATH 5773 · University of Oklahoma · Fall 2026
 
-Lab reports written in R Markdown. Each opens as a standalone page.
-
 | Assignment | Topic |
 |:--|:--|
 | [Lab 1](coursework/math5773/Lab1_JMK.html){target="_blank"} | Categorical Variables and Tables |
