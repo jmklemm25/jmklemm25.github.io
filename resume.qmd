@@ -41,9 +41,9 @@ toc-location: right
 [*Data Science Coordinator (Part-Time) \| Less than 20 hours/week (varies)*]{.what} [*Fort Collins, CO*]{.when}
 :::
 
-- Conducted psychometric analyses of survey scales using exploratory and confirmatory factor analysis (EFA/CFA) and Rasch analysis to evaluate scale structure and item performance.
-- Contributed to survey instrument design, including recommendations on Likert response-scale format.
-- Developed NLP and machine learning pipelines (text embeddings, UMAP, supervised classification) to organize and code open-ended survey responses, with code version-controlled in GitHub.
+- Manage and quality-check all incoming national student survey data from Qualtrics in a SQL database, writing queries to filter, join, and aggregate responses so records stay organized, traceable, and analysis-ready.
+- Evaluated scale structure and item performance with exploratory and confirmatory factor analysis (EFA/CFA) and Rasch analysis, and recommended Likert response-scale formats for the survey instrument.
+- Designed NLP and machine learning pipelines (text embeddings, UMAP, supervised classification) that group and score open-ended responses, supporting consolidation of the questionnaire; code version-controlled in GitHub.
 - Translate analytic results into plain-language findings and draft methods sections for research manuscripts.
 
 ::: {.entry}
@@ -52,10 +52,12 @@ toc-location: right
 [*Research Associate III \| 40 hours/week*]{.what} [*Laramie, WY*]{.when}
 :::
 
+- Programmed automated bioreactor control and data acquisition in MATLAB over Modbus and OPC, integrating instruments and software to run long-duration antimicrobial resistance evolution experiments.
 - Built and validated predictive models in R and Python for antimicrobial resistance forecasting, integrating whole-genome sequencing features with bioprocess and environmental covariates.
-- Presented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.
-- Assisted with quality reviews of laboratory documentation, SOPs, and records in support of NAHLN and A2LA accreditation, strengthening documentation and data traceability.
+- Collected field samples and performed on-site testing of feedlot runoff water to support environmental antimicrobial resistance research.
 - Ran routine HPAI diagnostic testing (sample processing, qPCR) and passed NAHLN proficiency testing for HPAI VetMax qPCR and AgPath subtyping assays.
+- Supported quality reviews of laboratory documentation, SOPs, and records toward NAHLN and A2LA accreditation, strengthening documentation and data traceability.
+- Presented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.
 
 ::: {.entry}
 [**USDA Animal and Plant Health Inspection Service**]{.what} [10/22 – 08/23]{.when}
@@ -64,8 +66,8 @@ toc-location: right
 :::
 
 - Automated 4PL/5PL nonlinear curve fitting and quality-control checks in R/Python, replacing manual Excel workflows and cutting analysis time from hours to minutes; derived endpoint titers, IC50 values, and assay concordance metrics.
-- Supported national SARS-CoV-2 surveillance in wildlife and calculated serostatus classifications for avian influenza serosurveillance in feral swine.
-- Drafted an SOP for Sanger sequencer maintenance and a sequencing protocol for the SARS-CoV-2 S region.
+- Performed RNA extraction for qRT-PCR and surrogate virus neutralization tests for national SARS-CoV-2 surveillance in wildlife, and calculated serostatus classifications for avian influenza serosurveillance in feral swine.
+- Wrote an SOP for Sanger sequencer maintenance and a sequencing protocol for the SARS-CoV-2 S region.
 
 ## Projects
 
@@ -73,41 +75,42 @@ toc-location: right
 [**Automated Scoring of Open-Ended Responses** \| *Python, SBERT, Hugging Face*]{.what} [In Progress]{.when}
 :::
 
-- Training a model on sentence embeddings to score open-ended responses on a 1–5 scale with class probabilities to flag edge cases for human review; to be released on Hugging Face as a free tool for educators.
+- Training a classifier on SBERT sentence embeddings to score open-ended responses on a 1–5 scale, using predicted class probabilities to flag low-confidence responses for human review; planned free release on Hugging Face for educators.
 
 ::: {.entry}
 [**[Introduction to Factor Analysis with R](projects/intro2fa/intro2fa.qmd)** \| *R, psych, lavaan*]{.what} [Nov 2026]{.when}
 :::
 
-- Wrote an R Markdown tutorial covering exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every component of the model output.
+- Wrote and published an R Markdown tutorial on exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every part of the model output.
 
 ::: {.entry}
 [**[Introduction to Rasch Analysis with R](projects/intro2rasch/intro2rasch.qmd)** \| *R*]{.what} [Nov 2026]{.when}
 :::
 
-- Wrote an R Markdown tutorial on Rasch analysis, with worked examples and plain-language interpretation of the model output.
+- Wrote and published an R Markdown tutorial on Rasch analysis, with worked examples and plain-language interpretation of the model output.
 
 ::: {.entry}
 [**[Predicting NFL Team Performance Tiers](projects/nfl/nfl.qmd)** \| *R, XGBoost, nflverse*]{.what} [Dec 2026]{.when}
 :::
 
-- Built a team-season dataset (2018–2025, 256 team-seasons) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.
+- Built a 256 team-season dataset (2018–2025) from play-by-play data and trained a cross-validated XGBoost model to predict final win ratio from early-season efficiency metrics, then classified teams into four performance tiers.
 
 ::: {.entry}
-[**Predicting Antimicrobial Resistance in *E. coli*** \| *R, Python, WGS*]{.what} [June 2025]{.when}
+[**Predicting Antimicrobial Resistance in *E. coli*** \| *MATLAB, R, Python, WGS*]{.what} [June 2025]{.when}
 :::
 
-- Combined automated-bioreactor evolution experiments with whole-genome sequencing to identify early genetic indicators of resistance; presented as a first-author poster at ASM Microbe 2025.
+- Ran MATLAB-controlled bioreactor evolution experiments and paired them with whole-genome sequencing to identify early genetic indicators of resistance; presented as a first-author poster at ASM Microbe 2025.
 
 ## Technical Skills
 
 | | |
 |:--|:--|
-| **Statistical Software & Data** | R, Python, SQL, Excel, Qualtrics, Git/GitLab/GitHub, SAS |
+| **Programming & Data** | R, Python, MATLAB, SQL, SAS, Excel, Qualtrics, Git/GitLab/GitHub; familiar with C++ |
+| **Instrumentation & Control** | Automated Bioreactor Control and Data Acquisition (MATLAB via Modbus and OPC), Instrument Integration and Troubleshooting, Field Sampling and On-Site Testing |
 | **Survey Research** | Survey Data Management and Quality Control, Instrument Design, Psychometrics (EFA, CFA, Rasch Analysis), Coding of Open-Ended Responses |
 | **Statistical Methods** | Regression, Bayesian Methods, Experimental Design, Multivariate Analysis (PCA, LDA, Factor Analysis), Machine Learning (SVM, Random Forest, XGBoost, Neural Networks), NLP (Text Embeddings, UMAP) |
+| **Laboratory** | qPCR/qRT-PCR, RNA Extraction, Whole-Genome Sequencing, Sanger Sequencing, ELISA, sVNT, LC-MS/MS Sample Prep |
 | **Research Communication** | Manuscript Methods Sections, SOP and Protocol Writing, Conference Presentations, Good Documentation Practices |
-| **Laboratory** | qPCR/qRT-PCR, RNA Extraction, Whole-Genome Sequencing, ELISA, sVNT, LC-MS/MS Sample Prep |
 
 : {.skills tbl-colwidths="[28,72]"}
 
