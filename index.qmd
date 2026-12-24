@@ -1,6 +1,6 @@
 ---
 title: "Jason M. Klemm"
-subtitle: "Applied Statistics · Psychometrics · Machine Learning"
+subtitle: "Statistics · Applied Mathematics · Machine Learning"
 image: profile.jpg
 about:
   template: jolla
@@ -44,4 +44,4 @@ Before statistics, I spent several years in USDA-APHIS laboratories. I ran diagn
 
 ## Interests
 
-Psychometrics and survey measurement · Bayesian methods · Sports analytics · Statistics proofs in Lean
+Psychometrics and survey measurement · Bayesian methods · Sports analytics · Statistical Programming
