@@ -18,6 +18,8 @@ website:
         href: projects.qmd
       - text: Coursework
         href: coursework.qmd
+      - text: ASM 2025 Poster
+        href: asm.pdf
     right:
       - icon: github
         href: https://github.com/jmklemm25
