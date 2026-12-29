@@ -47,7 +47,7 @@ toc-location: right
 - Translate analytic results into plain-language findings and draft methods sections for research manuscripts.
 
 ::: {.entry}
-[**University of Wyoming (USDA-APHIS Contractor)**]{.what} [08/23 – 12/25]{.when}
+[**University of Wyoming (USDA-APHIS Contractor)**]{.what} [09/23 – 12/25]{.when}
 
 [*Research Associate III \| 40 hours/week*]{.what} [*Laramie, WY*]{.when}
 :::
@@ -60,7 +60,7 @@ toc-location: right
 - Presented antimicrobial resistance and bioprocess research at ASM Microbe 2024 and 2025 on behalf of the USDA-APHIS National Wildlife Research Center.
 
 ::: {.entry}
-[**USDA Animal and Plant Health Inspection Service**]{.what} [10/22 – 08/23]{.when}
+[**USDA Animal and Plant Health Inspection Service**]{.what} [10/22 – 09/23]{.when}
 
 [*Biological Science Technician \| 40 hours/week*]{.what} [*Fort Collins, CO*]{.when}
 :::
@@ -84,7 +84,7 @@ toc-location: right
 - Wrote and published an R Markdown tutorial on exploratory and confirmatory factor analysis, with worked examples and plain-language interpretation of every part of the model output.
 
 ::: {.entry}
-[**[Introduction to Rasch Analysis with R](projects/intro2rasch/intro2rasch.qmd)** \| *R*]{.what} [Nov 2026]{.when}
+[**[Introduction to Rasch Analysis with R](projects/intro2rasch/intro2rasch.qmd)** \| *R*, *Rasch*]{.what} [Nov 2026]{.when}
 :::
 
 - Wrote and published an R Markdown tutorial on Rasch analysis, with worked examples and plain-language interpretation of the model output.
